@@ -1,0 +1,275 @@
+{extend name="layout/base" /}
+
+{block name="css"}
+<link rel="stylesheet" href="/static/css/home/icons.css?v=20261127c">
+<link rel="stylesheet" href="/static/css/admin-content.css?v=20261125">
+{/block}
+
+{block name="content"}
+<div id="skeleton"><div class="sk-card"><div class="skeleton sk-line" style="width:40%"></div><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div></div></div>
+
+<div id="app" v-cloak>
+  <div class="admin-card">
+    <div class="biz-toolbar">
+      <input class="search-input" type="search" autocomplete="off" v-model="keyword" placeholder="搜索应用名称" @keyup.enter="load">
+      <button class="btn-default" @click="load"><i class="fa-solid fa-magnifying-glass"></i> 搜索</button>
+      <span style="color:var(--text-muted);font-size:12px;">电脑版可放桌面或 Dock，手机版显示在主屏第一排；排序小的在前</span>
+      <div class="spacer"></div>
+      <button class="btn-primary" @click="openEdit(null)"><i class="fa-solid fa-plus"></i> 新建应用</button>
+    </div>
+    <div style="padding:0 20px 20px;">
+      <div v-if="loading" class="biz-loading"></div>
+      <template v-else>
+        <table class="biz-table" v-if="list.length">
+          <thead>
+            <tr>
+              <th style="width:70px">排序</th>
+              <th style="width:70px">图标</th>
+              <th>名称 / 内容</th>
+              <th style="width:130px">打开方式</th>
+              <th style="width:110px">显示位置</th>
+              <th style="width:80px">状态</th>
+              <th style="width:170px">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in list" :key="item.id">
+              <td>[[ item.sort ]]</td>
+              <td><span class="cell-ic" v-html="icon(item)"></span></td>
+              <td>
+                <div style="font-weight:600">[[ item.name ]]</div>
+                <div class="cell-sub" v-if="item.mode !== 'html'"><a :href="item.url" target="_blank" rel="nofollow noopener">[[ item.url ]]</a></div>
+                <div class="cell-sub" v-else>自定义 HTML · [[ (item.html || '').length ]] 字</div>
+              </td>
+              <td><span class="badge badge-primary">[[ modes[item.mode] ]]</span></td>
+              <td>[[ places[item.place] || '桌面' ]]<div class="cell-sub" v-if="item.mode !== 'link' && item.mobile !== 'same'">手机：[[ mobiles[item.mobile] ]]</div></td>
+              <td><span :class="item.status == 1 ? 'badge badge-success' : 'badge badge-default'" style="cursor:pointer" @click="toggle(item)">[[ item.status == 1 ? '显示' : '隐藏' ]]</span></td>
+              <td style="white-space:nowrap">
+                <button class="biz-btn biz-btn-edit" @click="openEdit(item)"><i class="fa-solid fa-pen-to-square"></i> 编辑</button>
+                <button class="biz-btn biz-btn-del" @click="del(item)"><i class="fa-solid fa-trash-can"></i> 删除</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div v-else class="biz-empty"><i class="fa-solid fa-table-cells-large"></i><p>[[ keyword ? '没有符合条件的应用' : '还没有应用，点右上角「新建应用」' ]]</p></div>
+      </template>
+    </div>
+  </div>
+
+  <!-- 新建 / 编辑应用 -->
+  <div class="modal-mask" v-if="modal.show">
+    <div class="modal-box" style="width:820px">
+      <div class="modal-header">
+        <h4>[[ modal.form.id ? '编辑应用' : '新建应用' ]]</h4>
+        <button class="modal-close" @click="modal.show=false"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="biz-form-2col">
+          <div class="form-item">
+            <div class="form-item-label required">名称</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.name" maxlength="20" placeholder="如：交流社群"></div>
+          </div>
+          <div class="form-item">
+            <div class="form-item-label">排序 / 状态</div>
+            <div class="form-item-content" style="display:flex;align-items:center;gap:16px;">
+              <div class="biz-spinner">
+                <button class="biz-spinner-btn" @click="modal.form.sort > 0 ? modal.form.sort-- : null">−</button>
+                <input type="number" class="biz-spinner-input" v-model.number="modal.form.sort" min="0">
+                <button class="biz-spinner-btn" @click="modal.form.sort++">+</button>
+              </div>
+              <label class="form-switch-wrap">
+                <input type="checkbox" :checked="modal.form.status == 1" @change="modal.form.status = $event.target.checked ? 1 : 0">
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+                <span>[[ modal.form.status == 1 ? '显示' : '隐藏' ]]</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-item">
+          <div class="form-item-label required">显示位置</div>
+          <div class="form-item-content">
+            <div class="seg">
+              <button type="button" v-for="(label, key) in places" :key="key" :class="{on: modal.form.place === key}" @click="modal.form.place = key">[[ label ]]</button>
+            </div>
+            <div class="form-hint">新建应用默认放的位置（电脑版）。之后可以在「设置 → 桌面布局」里统一调整位置和顺序；手机版统一显示在主屏</div>
+          </div>
+        </div>
+
+        <div class="form-item" v-if="modal.form.mode !== 'link'">
+          <div class="form-item-label required">手机上</div>
+          <div class="form-item-content">
+            <div class="seg">
+              <button type="button" v-for="(label, key) in mobiles" :key="key" v-show="!(key === 'open' && modal.form.mode === 'html')" :class="{on: modal.form.mobile === key}" @click="modal.form.mobile = key">[[ label ]]</button>
+            </div>
+            <div class="form-hint">网页类应用在手机上布局常常和电脑不同，裁剪位置会对不上，建议选「直接打开网址」</div>
+          </div>
+        </div>
+
+        <fieldset class="biz-fieldset">
+          <legend><i class="fa-solid fa-icons"></i> 图标</legend>
+          <div class="icon-pick">
+            <button type="button" v-for="(label, key) in icons" :key="key" :class="{on: modal.form.icon === key && !modal.form.image}" @click="modal.form.icon = key; modal.form.image = ''">
+              <span class="ic" v-html="iconHtml(key)"></span>[[ label ]]
+            </button>
+          </div>
+          <div class="icon-custom">
+            <span class="ic" v-html="icon(modal.form)"></span>
+            <span>当前图标 ·</span>
+            <label>[[ modal.uploading === 'image' ? '上传中…' : '上传自定义图标' ]]<input type="file" accept="image/*" @change="upload($event, 'image')"></label>
+            <a href="javascript:;" v-if="modal.form.image" @click="modal.form.image = ''">改回预设</a>
+            <span>（方形图片，建议 256×256）</span>
+          </div>
+        </fieldset>
+
+        <fieldset class="biz-fieldset" v-if="modal.form.mobile !== 'hide'">
+          <legend><i class="fa-solid fa-mobile-screen"></i> 手机上的名称和图标</legend>
+          <div class="icon-custom" style="margin-top:0">
+            <span class="ic" v-html="icon({ icon: modal.form.icon, image: modal.form.m_image || modal.form.image })"></span>
+            <input class="form-input" v-model.trim="modal.form.m_name" maxlength="20" :placeholder="modal.form.name || '和电脑一样'" style="max-width:200px">
+            <label>[[ modal.uploading === 'm_image' ? '上传中…' : '上传手机图标' ]]<input type="file" accept="image/*" @change="upload($event, 'm_image')"></label>
+            <a href="javascript:;" v-if="modal.form.m_image" @click="modal.form.m_image = ''">和电脑一样</a>
+          </div>
+          <div class="form-hint">手机主屏上显示的名称和图标，留空就和电脑一样</div>
+        </fieldset>
+
+        <fieldset class="biz-fieldset">
+          <legend><i class="fa-solid fa-arrow-pointer"></i> 点击后</legend>
+          <div class="seg" style="margin-bottom:12px;">
+            <button type="button" v-for="(label, key) in modes" :key="key" :class="{on: modal.form.mode === key}" @click="modal.form.mode = key">[[ label ]]</button>
+          </div>
+          <div class="form-hint" style="margin-bottom:10px;">
+            <template v-if="modal.form.mode === 'link'">直接在新标签页打开网址。适合 X、B站 这类不允许被嵌入的网站。</template>
+            <template v-else-if="modal.form.mode === 'web'">在桌面窗口里打开网址。注意：很多网站（如 X、微信）禁止被嵌入，会显示空白，这类请用「跳转链接」。</template>
+            <template v-else>在窗口里显示你写的 HTML（可以带 &lt;style&gt; 和 &lt;script&gt;），样式和网站互不影响。图片可以先上传再粘贴地址。</template>
+          </div>
+
+          <div class="form-item" v-if="modal.form.mode !== 'html'">
+            <div class="form-item-label required">网址</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.url" maxlength="500" placeholder="https://"><div class="form-hint" v-if="modal.form.mode === 'link' || modal.form.mobile === 'open'">个人主页地址（B站 space.bilibili.com/UID、X、微博、小红书、知乎）在手机上会直接拉起 App</div></div>
+          </div>
+
+          <div class="form-item" v-else>
+            <div class="html-tabs">
+              <button type="button" :class="{on: !preview}" @click="preview = false"><i class="fa-solid fa-code"></i> 编辑</button>
+              <button type="button" :class="{on: preview}" @click="preview = true"><i class="fa-solid fa-eye"></i> 预览</button>
+              <span style="flex:1"></span>
+              <label class="html-tabs" style="margin:0;cursor:pointer;color:var(--primary);font-size:12px;align-items:center;">
+                <i class="fa-solid fa-image"></i>&nbsp;[[ modal.uploading === 'html' ? '上传中…' : '上传图片并插入' ]]
+                <input type="file" accept="image/*" style="display:none" @change="insertImage">
+              </label>
+            </div>
+            <textarea v-show="!preview" ref="html" class="form-input html-editor" v-model="modal.form.html" spellcheck="false" placeholder="<style> ... </style>&#10;<div> ... </div>"></textarea>
+            <iframe v-if="preview" class="html-preview" sandbox="allow-scripts allow-popups" :srcdoc="previewDoc"></iframe>
+          </div>
+
+          <div class="biz-form-2col" v-if="modal.form.mode !== 'link'">
+            <div class="form-item">
+              <div class="form-item-label">内容宽度</div>
+              <div class="form-item-content"><input class="form-input" type="number" v-model.number="modal.form.width" placeholder="0 = 默认 900"><div class="form-hint">电脑版窗口内容区的宽，200 ~ 1600</div></div>
+            </div>
+            <div class="form-item">
+              <div class="form-item-label">内容高度</div>
+              <div class="form-item-content"><input class="form-input" type="number" v-model.number="modal.form.height" placeholder="0 = 默认 620"><div class="form-hint">不含标题栏，120 ~ 1200；手机版自动适配</div></div>
+            </div>
+          </div>
+
+          <div class="form-item" v-if="modal.form.mode !== 'link'">
+            <div class="form-item-label">窗口按钮</div>
+            <div class="form-item-content" style="display:flex;gap:24px;flex-wrap:wrap;">
+              <label class="form-switch-wrap">
+                <input type="checkbox" :checked="modal.form.win_min == 1" @change="modal.form.win_min = $event.target.checked ? 1 : 0">
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+                <span>可最小化（黄色）</span>
+              </label>
+              <label class="form-switch-wrap">
+                <input type="checkbox" :checked="modal.form.win_max == 1" @change="modal.form.win_max = $event.target.checked ? 1 : 0">
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+                <span>可最大化（绿色）</span>
+              </label>
+            </div>
+            <div class="form-hint">关闭按钮始终保留。都关掉就只剩红色关闭键，适合卡片类的小窗口</div>
+          </div>
+
+          <div v-if="modal.form.mode === 'web'">
+            <label class="form-switch-wrap" style="margin:6px 0 10px;">
+              <input type="checkbox" :checked="modal.form.page_w > 0" @change="toggleCrop($event.target.checked)">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+              <span>只显示网页的一部分（裁剪）</span>
+            </label>
+            <template v-if="modal.form.page_w > 0">
+              <div class="form-hint" style="margin-bottom:10px;">网页先按「渲染宽 × 高」打开，再从「起点 X, Y」开始截取「内容宽 × 高」那么大的一块显示。
+                适合只露出网页里的弹窗、卡片。网页里元素居中时：起点 X = (渲染宽 − 内容宽) ÷ 2，Y 同理。</div>
+              <div class="biz-form-2col">
+                <div class="form-item"><div class="form-item-label">网页渲染宽</div><div class="form-item-content"><input class="form-input" type="number" v-model.number="modal.form.page_w"></div></div>
+                <div class="form-item"><div class="form-item-label">网页渲染高</div><div class="form-item-content"><input class="form-input" type="number" v-model.number="modal.form.page_h"></div></div>
+                <div class="form-item"><div class="form-item-label">起点 X</div><div class="form-item-content"><input class="form-input" type="number" v-model.number="modal.form.crop_x"></div></div>
+                <div class="form-item"><div class="form-item-label">起点 Y</div><div class="form-item-content"><input class="form-input" type="number" v-model.number="modal.form.crop_y"></div></div>
+              </div>
+              <button type="button" class="btn-default" @click="centerCrop"><i class="fa-solid fa-crosshairs"></i> 按居中自动算起点</button>
+            </template>
+          </div>
+        </fieldset>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-default" @click="modal.show=false">取消</button>
+        <button class="btn-primary" :disabled="modal.saving || !!modal.uploading" @click="save">[[ modal.saving ? '保存中…' : '保存' ]]</button>
+      </div>
+    </div>
+  </div>
+</div>
+{/block}
+
+{block name="js"}
+<script>
+window.ICON_OPTIONS = {:json_encode($icons, JSON_UNESCAPED_UNICODE + JSON_HEX_TAG + JSON_HEX_AMP)};
+window.MODE_OPTIONS = {:json_encode($modes, JSON_UNESCAPED_UNICODE + JSON_HEX_TAG + JSON_HEX_AMP)};
+window.PLACE_OPTIONS = {:json_encode($places, JSON_UNESCAPED_UNICODE + JSON_HEX_TAG + JSON_HEX_AMP)};
+window.MOBILE_OPTIONS = {:json_encode($mobiles, JSON_UNESCAPED_UNICODE + JSON_HEX_TAG + JSON_HEX_AMP)};
+</script>
+<script src="/static/js/os/icons.js?v=20261127c"></script>
+<script src="/static/js/admin-content.js?v=20261125"></script>
+<script>
+ContentPage({
+  base: '/admin/app', label: 'name',
+  defaults: { name: '', icon: 'web', image: '', m_name: '', m_image: '', mode: 'link', place: 'desktop', mobile: 'same', url: '', html: '', width: 0, height: 0, page_w: 0, page_h: 0, crop_x: 0, crop_y: 0, win_min: 1, win_max: 1 },
+  extra: {
+    data: () => ({ icons: window.ICON_OPTIONS, modes: window.MODE_OPTIONS, places: window.PLACE_OPTIONS, mobiles: window.MOBILE_OPTIONS, preview: false }),
+    computed: {
+      previewDoc() {
+        return '<!DOCTYPE html><html><head><meta charset="utf-8"><base target="_blank"></head><body>' + (this.modal.form.html || '') + '</body></html>';
+      }
+    },
+    methods: {
+      iconHtml: (key) => DQIcons.html(key),
+      icon: (item) => DQIcons.html(item.icon, item.image),
+      toggleCrop(on) {
+        const f = this.modal.form;
+        Object.assign(f, on ? { page_w: 1000, page_h: 700, width: f.width || 600, height: f.height || 400 } : { page_w: 0, page_h: 0, crop_x: 0, crop_y: 0 });
+        if (on) this.centerCrop();
+      },
+      centerCrop() {
+        const f = this.modal.form;
+        f.crop_x = Math.max(0, Math.round((f.page_w - f.width) / 2));
+        f.crop_y = Math.max(0, Math.round((f.page_h - f.height) / 2));
+      },
+      /** 上传图片，在光标处插入 <img> */
+      async insertImage(e) {
+        const file = e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+        this.modal.uploading = 'html';
+        const r = await BizHelper.upload('/admin/app/upload', file);
+        this.modal.uploading = '';
+        if (r.code !== 0) return BizHelper.toast(r.msg, 'error');
+        const el = this.$refs.html, f = this.modal.form, v = f.html || '';
+        const pos = el ? el.selectionStart : v.length;
+        const tag = '<img src="' + r.data.url + '" alt="" style="max-width:100%">';
+        f.html = v.slice(0, pos) + tag + v.slice(pos);
+        this.preview = false;
+      }
+    }
+  }
+}).mount('#app');
+</script>
+{/block}

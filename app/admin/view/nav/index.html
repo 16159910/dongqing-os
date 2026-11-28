@@ -1,0 +1,238 @@
+{extend name="layout/base" /}
+
+{block name="css"}
+<link rel="stylesheet" href="/static/css/admin-content.css?v=20261127">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@wangeditor/editor@5.1.23/dist/css/style.css">
+<style>
+.nav-ic { width: 36px; height: 36px; border-radius: 9px; object-fit: cover; display: grid; place-items: center; background: var(--bg); color: var(--text-muted); font-weight: 700; }
+.cat-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--text-muted); align-items: center; }
+.cat-pick button { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 2px 10px; font-size: 12px; color: var(--text-muted); }
+.cat-pick button.active { border-color: var(--primary); color: var(--primary); }
+.cat-row { display: flex; gap: 8px; }
+.cat-row .biz-sel { flex: 1; min-width: 0; }
+/* 富文本编辑器 */
+.rt-box { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #fff; }
+.rt-box #nav-toolbar { border-bottom: 1px solid var(--border); }
+.rt-box #nav-editor { height: 380px; overflow-y: hidden; }
+.w-e-full-screen-container { z-index: 3000 !important; }
+</style>
+{/block}
+
+{block name="content"}
+<div id="skeleton"><div class="sk-card"><div class="skeleton sk-line" style="width:40%"></div><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div></div></div>
+
+<div id="app" v-cloak>
+  <div class="admin-card">
+    <div class="biz-toolbar">
+      <input class="search-input" type="search" autocomplete="off" v-model="keyword" placeholder="搜索名称、网址、分类" @keyup.enter="load">
+      <button class="btn-default" @click="load"><i class="fa-solid fa-magnifying-glass"></i> 搜索</button>
+      <span style="color:var(--text-muted);font-size:12px;">每个网址在本站有一个介绍页 /nav/短网址，访客从介绍页跳转出去，利于搜索引擎收录</span>
+      <div class="spacer"></div>
+      <button class="btn-primary" @click="openNav(null)"><i class="fa-solid fa-plus"></i> 添加网址</button>
+    </div>
+    <div style="padding:0 20px 20px;">
+      <div v-if="loading" class="biz-loading"></div>
+      <template v-else>
+        <table class="biz-table" v-if="list.length">
+          <thead>
+            <tr><th style="width:70px">排序</th><th style="width:60px">图标</th><th>名称 / 网址</th><th style="width:110px">分类</th><th style="width:80px">点击</th><th style="width:80px">状态</th><th style="width:170px">操作</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in list" :key="item.id">
+              <td>[[ item.sort ]]</td>
+              <td><img v-if="item.icon" class="nav-ic" :src="item.icon" alt=""><span v-else class="nav-ic">[[ item.name.slice(0, 1) ]]</span></td>
+              <td>
+                <div style="font-weight:600">[[ item.name ]] <a style="font-weight:400;font-size:12px;" :href="'/nav/' + (item.slug || item.id)" target="_blank">介绍页</a></div>
+                <div class="cell-sub"><span v-if="item.type === 'qrcode'" style="color:var(--primary)"><i class="fa-solid fa-qrcode"></i> 二维码 </span><a v-if="item.url" :href="item.url" target="_blank" rel="nofollow noopener">[[ item.url ]]</a></div>
+              </td>
+              <td><span class="badge badge-primary" v-if="item.category">[[ item.category ]]</span></td>
+              <td>[[ item.clicks ]]</td>
+              <td><span :class="item.status == 1 ? 'badge badge-success' : 'badge badge-default'" style="cursor:pointer" @click="toggleNav(item)">[[ item.status == 1 ? '显示' : '隐藏' ]]</span></td>
+              <td style="white-space:nowrap">
+                <button class="biz-btn biz-btn-edit" @click="openNav(item)"><i class="fa-solid fa-pen-to-square"></i> 编辑</button>
+                <button class="biz-btn biz-btn-del" @click="del(item)"><i class="fa-solid fa-trash-can"></i> 删除</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div v-else class="biz-empty"><i class="fa-solid fa-compass"></i><p>[[ keyword ? '没有符合条件的网址' : '还没有网址，点右上角「添加网址」' ]]</p></div>
+      </template>
+    </div>
+  </div>
+
+  <div class="modal-mask" v-if="modal.show">
+    <div class="modal-box" style="width:960px">
+      <div class="modal-header">
+        <h4>[[ modal.form.id ? '编辑网址' : '添加网址' ]]</h4>
+        <button class="modal-close" @click="modal.show=false"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="biz-form-2col">
+          <div class="form-item">
+            <div class="form-item-label required">名称</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.name" maxlength="60" placeholder="如：X 榜单"></div>
+          </div>
+          <div class="form-item">
+            <div class="form-item-label required">类型</div>
+            <div class="form-item-content">
+              <div class="seg">
+                <button type="button" :class="{on: modal.form.type !== 'qrcode'}" @click="modal.form.type = 'link'"><i class="fa-solid fa-link"></i> 网址</button>
+                <button type="button" :class="{on: modal.form.type === 'qrcode'}" @click="modal.form.type = 'qrcode'"><i class="fa-solid fa-qrcode"></i> 二维码（小程序等）</button>
+              </div>
+            </div>
+          </div>
+          <div class="form-item" v-if="modal.form.type === 'qrcode'">
+            <div class="form-item-label required">二维码</div>
+            <div class="form-item-content uploader-row">
+              <label class="cover-uploader" style="width:96px;height:96px;border-radius:12px;">
+                <img v-if="modal.form.qrcode" :src="modal.form.qrcode" alt="" style="object-fit:contain;background:#fff">
+                <template v-else><i class="fa-solid fa-qrcode"></i><span>[[ modal.uploading === 'qrcode' ? '上传中…' : '上传' ]]</span></template>
+                <input type="file" accept="image/png,image/jpeg" @change="upload($event, 'qrcode')">
+              </label>
+              <div style="flex:1"><div class="form-hint">小程序码、公众号二维码等。电脑上鼠标移到图标上弹出，手机上点一下弹出</div><a href="javascript:;" v-if="modal.form.qrcode" @click="modal.form.qrcode = ''" style="font-size:12px;">清除</a></div>
+            </div>
+          </div>
+          <div class="form-item">
+            <div class="form-item-label" :class="{required: modal.form.type !== 'qrcode'}">网址</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.url" maxlength="500" :placeholder="modal.form.type === 'qrcode' ? '可不填；有网页版的话填上，介绍页会多一个访问按钮' : 'https://'"></div>
+          </div>
+          <div class="form-item">
+            <div class="form-item-label">分类</div>
+            <div class="form-item-content">
+              <div class="cat-row">
+                <biz-select v-if="!newCat" v-model="modal.form.category" :options="catOptions" placeholder="选择分类" full></biz-select>
+                <input v-else class="form-input" v-model.trim="modal.form.category" maxlength="20" placeholder="新分类名称，如：AI 工具">
+                <button type="button" class="btn-default" style="white-space:nowrap" @click="newCat = !newCat; if (newCat) modal.form.category = ''">[[ newCat ? '选已有' : '+ 新分类' ]]</button>
+              </div>
+            </div>
+          </div>
+          <div class="form-item">
+            <div class="form-item-label">短网址</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.slug" maxlength="80" placeholder="如 xbangdan，不填用数字 ID"><div class="form-hint">介绍页是 /nav/[[ modal.form.slug || 'ID' ]]</div></div>
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-label">一句话介绍</div>
+          <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.summary" maxlength="300" placeholder="显示在导航卡片上，也是搜索结果的描述"></div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-label">详细介绍</div>
+          <div class="form-item-content">
+            <div class="rt-box"><div id="nav-toolbar"></div><div id="nav-editor"></div></div>
+            <div class="form-hint">可以加小标题、图片、列表、引用、链接。介绍页内容越充实，越容易被搜索引擎和 AI 收录引用</div>
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-label">图标</div>
+          <div class="form-item-content uploader-row">
+            <label class="cover-uploader" style="width:64px;height:64px;border-radius:14px;">
+              <img v-if="modal.form.icon" :src="modal.form.icon" alt="">
+              <template v-else><i class="fa-solid fa-image"></i></template>
+              <input type="file" accept="image/*" @change="upload($event, 'icon')">
+            </label>
+            <div style="flex:1"><div class="form-hint">方形图片；不传就显示名称第一个字</div><a href="javascript:;" v-if="modal.form.icon" @click="modal.form.icon = ''" style="font-size:12px;">清除</a></div>
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-label">排序 / 状态</div>
+          <div class="form-item-content" style="display:flex;align-items:center;gap:16px;">
+            <div class="biz-spinner">
+              <button class="biz-spinner-btn" @click="modal.form.sort > 0 ? modal.form.sort-- : null">−</button>
+              <input type="number" class="biz-spinner-input" v-model.number="modal.form.sort" min="0">
+              <button class="biz-spinner-btn" @click="modal.form.sort++">+</button>
+            </div>
+            <label class="form-switch-wrap">
+              <input type="checkbox" :checked="modal.form.status == 1" @change="modal.form.status = $event.target.checked ? 1 : 0">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+              <span>[[ modal.form.status == 1 ? '显示' : '隐藏' ]]</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-default" @click="modal.show=false">取消</button>
+        <button class="btn-primary" :disabled="modal.saving || !!modal.uploading" @click="save">[[ modal.saving ? '保存中…' : '保存' ]]</button>
+      </div>
+    </div>
+  </div>
+</div>
+{/block}
+
+{block name="js"}
+<script>
+window.NAV_CATS = {:json_encode($categories, JSON_UNESCAPED_UNICODE + JSON_HEX_TAG + JSON_HEX_AMP)};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@wangeditor/editor@5.1.23/dist/index.js"></script>
+<script src="/static/js/admin-content.js?v=20261128rt"></script>
+<script>
+// 富文本编辑器实例放在 Vue 外面（放进响应式数据会被代理，编辑器会出错）
+let navEditor = null;
+function destroyEditor() {
+  if (navEditor) { navEditor.destroy(); navEditor = null; }
+}
+const EMPTY = () => ({ id: 0, name: '', slug: '', url: '', type: 'link', qrcode: '', icon: '', category: '', summary: '', content: '', sort: 0, status: 1 });
+ContentPage({
+  base: '/admin/nav', label: 'name',
+  defaults: {},
+  extra: {
+    data: () => ({ categories: window.NAV_CATS, newCat: false }),
+    computed: {
+      catOptions() { return [{ value: '', label: '不分类' }].concat(this.categories.map(c => ({ value: c, label: c }))); }
+    },
+    watch: {
+      // 弹窗打开时建编辑器，关掉时销毁
+      'modal.show'(on) {
+        if (!on) return destroyEditor();
+        this.newCat = false;
+        this.$nextTick(() => this.initEditor());
+      }
+    },
+    methods: {
+      initEditor() {
+        destroyEditor();
+        const vm = this, E = window.wangEditor;
+        if (!E || !document.getElementById('nav-editor')) return;
+        navEditor = E.createEditor({
+          selector: '#nav-editor',
+          html: vm.modal.form.content || '<p><br></p>',
+          mode: 'default',
+          config: {
+            placeholder: '写几段介绍：这个网站是做什么的、适合谁、怎么用……',
+            onChange(ed) { vm.modal.form.content = ed.isEmpty() ? '' : ed.getHtml(); },
+            MENU_CONF: {
+              uploadImage: {
+                async customUpload(file, insert) {
+                  vm.modal.uploading = 'content';
+                  const r = await BizHelper.upload('/admin/nav/upload', file);
+                  vm.modal.uploading = '';
+                  if (r.code !== 0) return BizHelper.toast(r.msg, 'error');
+                  insert(r.data.url, file.name.replace(/\.\w+$/, ''), '');
+                }
+              }
+            }
+          }
+        });
+        E.createToolbar({
+          editor: navEditor, selector: '#nav-toolbar', mode: 'default',
+          config: { excludeKeys: ['group-video', 'insertVideo', 'uploadVideo', 'fullScreen', 'fontFamily', 'lineHeight', 'todo', 'emotion'] }
+        });
+      },
+      async openNav(item) {
+        if (!item) {
+          const next = this.list.reduce((m, x) => Math.max(m, Number(x.sort) || 0), 0) + 1;
+          this.modal = { show: true, saving: false, uploading: '', form: { ...EMPTY(), sort: next } };
+          return;
+        }
+        const r = await BizHelper.get('/admin/nav/detail?id=' + item.id);
+        if (r.code !== 0) return BizHelper.toast(r.msg, 'error');
+        this.modal = { show: true, saving: false, uploading: '', form: { ...EMPTY(), ...r.data } };
+      },
+      async toggleNav(item) {
+        const r = await BizHelper.get('/admin/nav/detail?id=' + item.id);
+        if (r.code === 0) this.toggle(r.data);
+      }
+    }
+  }
+}).mount('#app');
+</script>
+{/block}

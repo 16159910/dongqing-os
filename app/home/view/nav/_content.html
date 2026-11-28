@@ -1,0 +1,36 @@
+<article class="sw-detail nv-detail">
+  <header class="nv-hero">
+    {if $n.icon}<img class="nv-icon" src="{$n.icon}" alt="{$n.name}">{else}<span class="nv-icon nv-icon-ph ph-{$n.id % 8}">{:mb_substr($n.name, 0, 1)}</span>{/if}
+    <div class="nv-hero-txt">
+      {if $n.category}<span class="nv-cat-tag">{$n.category}</span>{/if}
+      <h1>{$n.name}</h1>
+      {if $n.summary}<p class="nv-lead">{$n.summary}</p>{/if}
+    </div>
+    <div class="nv-actions">
+      {if $n.url}<a class="nv-visit" href="{$n.go}" target="_blank" rel="nofollow noopener">访问网站<i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+      <span class="nv-host">{$n.host}</span>{else}<span class="nv-visit nv-visit-qr"><i class="fa-solid fa-qrcode"></i>扫码使用</span>{/if}
+    </div>
+  </header>
+  <div class="nv-layout">
+    <aside class="nv-side">
+      {if $n.type == 'qrcode' && $n.qrcode}
+      <div class="nv-qr">
+        <img class="qr-long" src="{$n.qrcode}" alt="{$n.name} 二维码">
+        <b><i class="fa-brands fa-weixin"></i> 微信扫码打开</b>
+        <p>手机上浏览时，长按图片识别</p>
+      </div>
+      {/if}
+      <dl class="nv-facts">
+        <div><dt>分类</dt><dd>{$n.category ?: '其他'}</dd></div>
+        {if $n.type == 'qrcode' && !$n.url}<div><dt>打开方式</dt><dd>微信扫码</dd></div>{else}<div><dt>访问</dt><dd>{$n.clicks} 次</dd></div>{/if}
+        {if $n.host}<div><dt>网站</dt><dd>{$n.host}</dd></div>{/if}
+        <div><dt>收录</dt><dd>{:date('Y 年 n 月', strtotime($n.create_time))}</dd></div>
+      </dl>
+      {if $n.url}<a class="nv-side-visit" href="{$n.go}" target="_blank" rel="nofollow noopener">前往 {$n.name}<i class="fa-solid fa-arrow-up-right-from-square"></i></a>{/if}
+    </aside>
+    <section class="nv-main">
+      <h2 class="nv-sec">简介</h2>
+      {if $n.html}<div class="ar-body nv-body">{$n.html|raw}</div>{else}<p class="nv-body nv-none">{$n.summary ?: '暂时还没有详细介绍。'}</p>{/if}
+    </section>
+  </div>
+</article>

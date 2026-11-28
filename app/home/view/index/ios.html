@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN" style="background-color:{$tint.bottom}">
+<head>
+<meta charset="UTF-8">
+<script>try { if (Date.now() - (+localStorage.getItem('dq_unlock') || 0) < 108e5) document.documentElement.className += ' unlocked'; } catch (e) { }</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="{$tint.top}">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+{include file="public/seo" /}
+<link rel="icon" href="/static/img/holly.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/lib/fa-lite/fa-lite.css?v=20261128qr">
+<link rel="stylesheet" href="/static/css/home/os.css?v=20261128lk">
+<link rel="stylesheet" href="/static/css/home/icons.css?v=20261127n">
+<link rel="stylesheet" href="/static/css/home/ios.css?v=20261128sh">
+</head>
+<body class="{if $lock.enable}is-locked{/if}{if $wallpaper} has-wallpaper{/if} {$theme}"{if $bodyStyle} style="{$bodyStyle}"{/if}>
+<div class="aurora"></div>
+
+<!-- ===================== 状态栏 ===================== -->
+<div class="ios-status">
+  <b id="ios-clock">--:--</b>
+  <span class="sig">
+    <svg viewBox="0 0 16 12" width="15" height="11"><path d="M8 10.8a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6z" fill="#fff"/><path d="M5.3 8.3a3.9 3.9 0 0 1 5.4 0M3 6a7.2 7.2 0 0 1 10 0M.8 3.7a10.4 10.4 0 0 1 14.4 0" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>
+    <svg viewBox="0 0 25 12" width="23" height="11"><rect x=".5" y=".5" width="21" height="11" rx="3" stroke="#fff" opacity=".5" fill="none"/><rect x="2" y="2" width="15" height="8" rx="1.8" fill="#fff"/><path d="M23 4v4a2.2 2.2 0 0 0 0-4z" fill="#fff" opacity=".5"/></svg>
+  </span>
+</div>
+
+<!-- ===================== 锁屏 ===================== -->
+{if $lock.enable}
+<div class="lockscreen lock-{$lock.clock}" id="lockscreen" style="--lock-mask:{$lock.mask}{if $lock.wallpaper};background-image:url('{$lock.wallpaper}'){/if}">
+  <div class="lock-date" id="lock-date">--</div>
+  <div class="lock-time" id="lock-time">--:--</div>
+  <div class="lock-user">
+    <span class="avatar">{if $avatar}<img src="{$avatar}" alt="">{else}{$initial}{/if}</span>
+    <p>{$owner}</p>
+    {if $lock.sign}<p class="lock-sign">{$lock.sign}</p>{/if}
+    <button class="lock-enter" id="lock-enter" type="button">{$data.site.lockBtn|default='进入'}</button>
+    <span class="lock-tip">上滑或点按钮进入</span>
+  </div>
+</div>
+{/if}
+
+<!-- ===================== 主屏 ===================== -->
+<main class="home">
+  <section class="ios-page">
+  <section class="ios-widget">
+    <div class="head">
+      <span class="avatar">{if $avatar}<img src="{$avatar}" alt="">{else}{$initial}{/if}</span>
+      <div>
+        <h2>{$owner}</h2>
+        <p>{$profile.role}</p>
+      </div>
+    </div>
+    {if $profile.bio}<p class="bio">{$profile.bio}</p>{/if}
+    <div class="wtime"><b id="w-time">--:--</b><span id="w-date"></span></div>
+  </section>
+  <p class="ios-widget-label">{$data.site.name}</p>
+  <div class="ios-grid"></div>
+  {if $icp}<a class="ios-icp" href="https://beian.miit.gov.cn/" target="_blank" rel="nofollow noopener">{$icp}</a>{/if}
+  </section>
+</main>
+<div class="ios-dots"></div>
+
+<!-- ===================== Dock ===================== -->
+<nav class="ios-dock"></nav>
+
+<div class="ios-sheet-mask"></div>
+<div class="ios-sheet"></div>
+
+{if $pageJson}<script>window.DQ_PAGE = {$pageJson|raw};</script>
+{/if}<script src="/os-data?v={$dataVer}"></script>
+<script src="/static/js/os/icons.js?v=20261127n"></script>
+<script src="/static/js/os/common.js?v=20261128ul"></script>
+<script>DQ.cleanUrl(); DQ.autoView(true);</script>
+<script src="/static/js/os/ios.js?v=20261128ap"></script>
+</body>
+</html>

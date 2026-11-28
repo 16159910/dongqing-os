@@ -1,0 +1,187 @@
+{extend name="layout/base" /}
+
+{block name="css"}
+<link rel="stylesheet" href="/static/css/home/icons.css?v=20261128dk">
+<style>
+.dk-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+.dk-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.dk-bar .form-hint { flex: 1; min-width: 240px; margin: 0; }
+.dk-sec + .dk-sec { margin-top: 22px; }
+.dk-sec h3 { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; margin: 0 0 10px; }
+.dk-sec h3 small { font-weight: 400; color: var(--text-muted); font-size: 12px; }
+.dk-sec h3 .btn-default { margin-left: auto; padding: 4px 12px; font-size: 12px; }
+.dk-list { display: flex; flex-direction: column; gap: 6px; min-height: 56px; padding: 6px; border-radius: 12px; background: var(--bg); }
+.dk-empty { padding: 14px; text-align: center; color: var(--text-muted); font-size: 13px; }
+.dk-row { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .05); cursor: grab; }
+.dk-row.over { outline: 2px dashed var(--primary); }
+.dk-row.dragging { opacity: .4; }
+.dk-row .grip { color: #c0c4cc; font-size: 12px; }
+.dk-row .nm { flex: 1; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dk-row .ops { display: flex; gap: 2px; }
+.dk-row .ops button { border: 0; background: none; width: 26px; height: 26px; border-radius: 6px; color: var(--text-muted); }
+.dk-row .ops button:hover { background: var(--bg); color: var(--text); }
+.dk-row .ops button.del:hover { color: var(--danger); }
+.dk-row.sep { cursor: grab; background: transparent; box-shadow: none; border: 1px dashed var(--border); }
+.dk-row.sep .nm { color: var(--text-muted); text-align: center; }
+.dk-ic { width: 32px; height: 32px; flex: none; display: block; font-size: 15px; }
+.dk-ic .app-ic { border-radius: 8px; }
+.dk-thumb { width: 44px; height: 28px; flex: none; border-radius: 5px; object-fit: cover; background: var(--bg); display: grid; place-items: center; color: var(--text-muted); font-size: 12px; }
+.dk-tag { flex: none; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--bg); color: var(--text-muted); }
+.dk-pool-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+.dk-pool-tabs button { border: 0; background: var(--bg); border-radius: 999px; padding: 4px 12px; font-size: 12px; color: var(--text-muted); }
+.dk-pool-tabs button.on { background: var(--primary); color: #fff; }
+.dk-pool { display: flex; flex-direction: column; gap: 4px; max-height: 62vh; overflow-y: auto; margin-top: 10px; }
+.dk-pool .dk-row { cursor: default; box-shadow: none; border: 1px solid var(--border); }
+.dk-pool .add { border: 0; border-radius: 6px; padding: 3px 8px; font-size: 12px; background: var(--primary-light, #eaf1ff); color: var(--primary); white-space: nowrap; }
+.dk-pool .add:disabled { background: var(--bg); color: #c0c4cc; cursor: default; }
+@media (max-width: 1100px) { .dk-wrap { grid-template-columns: 1fr; } }
+</style>
+{/block}
+
+{block name="content"}
+<div id="skeleton"><div class="admin-card"><div class="admin-card-body"><div class="biz-loading">加载中…</div></div></div></div>
+
+<div id="app" v-cloak>
+  <div class="admin-card">
+    <div class="admin-card-body" style="padding:14px 20px;">
+      <div class="dk-bar">
+        <p class="form-hint">管理电脑版桌面上的图标和底部 Dock。拖动或用箭头调顺序；右边挑内容加进来。文章、软件、网址也能放，点开就是对应的窗口。手机主屏不受影响。</p>
+        <button class="btn-default" @click="reset"><i class="fa-solid fa-rotate-left"></i> 恢复默认摆法</button>
+        <a class="btn-default" href="/" target="_blank"><i class="fa-solid fa-arrow-up-right-from-square"></i> 看前台</a>
+        <button class="btn-primary" :disabled="saving" @click="save"><i class="fa-solid fa-floppy-disk"></i> [[ saving ? '保存中…' : '保存布局' ]]</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="dk-wrap">
+    <div class="admin-card">
+      <div class="admin-card-body">
+        <div class="dk-sec" v-for="zone in zones" :key="zone.key">
+          <h3>
+            <i :class="zone.icon"></i> [[ zone.name ]] <small>[[ zone.hint ]] · [[ lists[zone.key].filter(k => k !== 'sep').length ]] 个</small>
+            <button v-if="zone.key === 'dock'" class="btn-default" @click="lists.dock.push('sep')">+ 分隔线</button>
+          </h3>
+          <div class="dk-list" @dragover.prevent @drop="dropEnd(zone.key)">
+            <div v-for="(k, i) in lists[zone.key]" :key="zone.key + i + k" class="dk-row" :class="{ sep: k === 'sep', over: drag.over === zone.key + i, dragging: drag.zone === zone.key && drag.from === i }"
+                 draggable="true" @dragstart="dragStart(zone.key, i, $event)" @dragend="drag.zone = ''; drag.over = ''"
+                 @dragover.prevent.stop="drag.over = zone.key + i" @drop.stop="dropOn(zone.key, i)">
+              <i class="fa-solid fa-grip-vertical grip"></i>
+              <template v-if="k === 'sep'"><span class="nm">—— 分隔线 ——</span></template>
+              <template v-else>
+                <span v-if="info(k).type === 'video'" class="dk-thumb"><img v-if="info(k).image" :src="info(k).image" alt="" class="dk-thumb"><i v-else class="fa-solid fa-play"></i></span>
+                <span v-else class="dk-ic" v-html="icon(k)"></span>
+                <span class="nm" :title="info(k).name">[[ info(k).name ]]</span>
+                <span class="dk-tag">[[ types[info(k).type] ]]</span>
+              </template>
+              <span class="ops">
+                <button type="button" title="上移" :disabled="i === 0" @click="move(zone.key, i, -1)"><i class="fa-solid fa-arrow-up"></i></button>
+                <button type="button" title="下移" :disabled="i === lists[zone.key].length - 1" @click="move(zone.key, i, 1)"><i class="fa-solid fa-arrow-down"></i></button>
+                <button type="button" class="del" title="移除" @click="lists[zone.key].splice(i, 1)"><i class="fa-solid fa-xmark"></i></button>
+              </span>
+            </div>
+            <div v-if="!lists[zone.key].length" class="dk-empty">空的，从右边添加</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="admin-card">
+      <div class="admin-card-body">
+        <div class="dk-sec">
+          <h3><i class="fa-solid fa-layer-group"></i> 全部内容 <small>点按钮加到桌面或 Dock</small></h3>
+          <div class="dk-pool-tabs">
+            <button v-for="(name, t) in typeTabs" :key="t" type="button" :class="{ on: tab === t }" @click="tab = t">[[ name ]]</button>
+          </div>
+          <input class="form-input" v-model.trim="keyword" placeholder="搜索名称">
+          <div class="dk-pool">
+            <div v-for="k in poolKeys" :key="k" class="dk-row">
+              <span v-if="info(k).type === 'video'" class="dk-thumb"><img v-if="info(k).image" :src="info(k).image" alt="" class="dk-thumb"><i v-else class="fa-solid fa-play"></i></span>
+              <span v-else class="dk-ic" v-html="icon(k)"></span>
+              <span class="nm" :title="info(k).name">[[ info(k).name ]]</span>
+              <button type="button" class="add" :disabled="lists.desk.includes(k)" @click="lists.desk.push(k)">[[ lists.desk.includes(k) ? '已在桌面' : '+ 桌面' ]]</button>
+              <button type="button" class="add" :disabled="lists.dock.includes(k)" @click="lists.dock.push(k)">[[ lists.dock.includes(k) ? '已在 Dock' : '+ Dock' ]]</button>
+            </div>
+            <div v-if="!poolKeys.length" class="dk-empty">没有内容</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{/block}
+
+{block name="js"}
+<script>
+window.DESK = {$deskJson|raw};
+</script>
+<script src="/static/js/os/icons.js?v=20261128dk"></script>
+<script>
+const app = _createAdminApp({
+  delimiters: ['[[', ']]'],
+  data() {
+    return {
+      catalog: window.DESK.catalog, types: window.DESK.types,
+      lists: { desk: [...window.DESK.layout.desk], dock: [...window.DESK.layout.dock] },
+      zones: [
+        { key: 'dock', name: 'Dock', icon: 'fa-solid fa-window-maximize', hint: '屏幕底部，常用的放这里' },
+        { key: 'desk', name: '桌面图标', icon: 'fa-solid fa-desktop', hint: '左上角往下排' }
+      ],
+      tab: 'all', keyword: '', saving: false,
+      drag: { zone: '', from: -1, over: '' }
+    };
+  },
+  computed: {
+    typeTabs() { return { all: '全部', ...this.types }; },
+    poolKeys() {
+      const kw = this.keyword.toLowerCase();
+      return Object.keys(this.catalog).filter(k => (this.tab === 'all' || this.catalog[k].type === this.tab) && (!kw || this.catalog[k].name.toLowerCase().includes(kw)));
+    }
+  },
+  mounted() { document.getElementById('skeleton')?.remove(); },
+  methods: {
+    info(k) { return this.catalog[k] || { type: '', name: k }; },
+    icon(k) { const c = this.info(k); return DQIcons.html(c.icon || 'link', c.image); },
+    move(zone, i, d) {
+      const l = this.lists[zone], j = i + d;
+      if (j < 0 || j >= l.length) return;
+      [l[i], l[j]] = [l[j], l[i]];
+    },
+    dragStart(zone, i, e) {
+      this.drag = { zone, from: i, over: '' };
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', zone + ':' + i);
+    },
+    /** 拖到某一行上：放在它前面（可以在桌面、Dock 之间拖） */
+    dropOn(zone, i) {
+      const { zone: from, from: idx } = this.drag;
+      this.drag = { zone: '', from: -1, over: '' };
+      if (!from || idx < 0) return;
+      const k = this.lists[from][idx];
+      if (k === 'sep' && zone !== 'dock') return;
+      if (from !== zone && k !== 'sep' && this.lists[zone].includes(k)) return BizHelper.toast('那边已经有了', 'warning');
+      this.lists[from].splice(idx, 1);
+      if (from === zone && idx < i) i--;
+      this.lists[zone].splice(i, 0, k);
+    },
+    /** 拖到列表空白处：放到最后 */
+    dropEnd(zone) { this.dropOn(zone, this.lists[zone].length); },
+    reset() {
+      BizHelper.confirm('恢复成默认摆法？（系统应用都在 Dock，应用和视频在桌面）').then(async ok => {
+        if (!ok) return;
+        const r = await BizHelper.request('/admin/desk', { desk: [], dock: [], reset: 1 });
+        if (r.code !== 0) return BizHelper.toast(r.msg, 'error');
+        location.reload();
+      });
+    },
+    async save() {
+      this.saving = true;
+      const r = await BizHelper.request('/admin/desk', { desk: this.lists.desk, dock: this.lists.dock });
+      this.saving = false;
+      if (r.code !== 0) return BizHelper.toast(r.msg, 'error');
+      BizHelper.toast('已保存，刷新前台就能看到');
+    }
+  }
+});
+app.mount('#app');
+</script>
+{/block}

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<script>try { if (Date.now() - (+localStorage.getItem('dq_unlock') || 0) < 108e5) document.documentElement.className += ' unlocked'; } catch (e) { }</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+{include file="public/seo" /}
+<link rel="icon" href="/static/img/holly.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/lib/fa-lite/fa-lite.css?v=20261128qr">
+<link rel="stylesheet" href="/static/css/home/os.css?v=20261128lk">
+<link rel="stylesheet" href="/static/css/home/icons.css?v=20261127p">
+<link rel="stylesheet" href="/static/css/home/mac.css?v=20261128sc2">
+<link rel="stylesheet" href="/static/css/home/article.css?v=20261128sb2">
+</head>
+<body class="{if $lock.enable}is-locked{/if}{if $wallpaper} has-wallpaper{/if} {$theme}"{if $bodyStyle} style="{$bodyStyle}"{/if}>
+<div class="aurora"></div>
+
+<!-- ===================== 锁屏 ===================== -->
+{if $lock.enable}
+<div class="lockscreen lock-{$lock.clock}" id="lockscreen" style="--lock-mask:{$lock.mask}{if $lock.wallpaper};background-image:url('{$lock.wallpaper}'){/if}">
+  <div class="lock-date" id="lock-date">--</div>
+  <div class="lock-time" id="lock-time">--:--</div>
+  <div class="lock-user">
+    <span class="avatar">{if $avatar}<img src="{$avatar}" alt="">{else}{$initial}{/if}</span>
+    <p>{$owner}</p>
+    {if $lock.sign}<p class="lock-sign">{$lock.sign}</p>{/if}
+    <button class="lock-enter" id="lock-enter" type="button">{$data.site.lockBtn|default='进入'}</button>
+    <span class="lock-tip">按回车也可以进入</span>
+  </div>
+</div>
+{/if}
+
+<!-- ===================== 菜单栏 ===================== -->
+<header class="menubar">
+  <img class="logo-ic" src="/static/img/holly.svg" alt="">
+  <span class="app-name">{$data.site.name}</span>
+  <span class="menu" data-open="term">关于</span>
+  <span class="menu" data-open="doc">文档</span>
+  <span class="menu" data-open="fx">作品</span>
+  <span class="menu" data-open="team">联系</span>
+  <span class="spacer"></span>
+  <span class="status" aria-hidden="true">
+    <svg viewBox="0 0 16 12" width="16" height="12"><path d="M8 10.8a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6z" fill="#fff"/><path d="M5.3 8.3a3.9 3.9 0 0 1 5.4 0M3 6a7.2 7.2 0 0 1 10 0M.8 3.7a10.4 10.4 0 0 1 14.4 0" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>
+    <svg viewBox="0 0 25 12" width="25" height="12"><rect x=".5" y=".5" width="21" height="11" rx="3" stroke="#fff" opacity=".5" fill="none"/><rect x="2" y="2" width="15" height="8" rx="1.8" fill="#fff"/><path d="M23 4v4a2.2 2.2 0 0 0 0-4z" fill="#fff" opacity=".5"/></svg>
+  </span>
+  <span class="clock" id="os-clock">--:--</span>
+</header>
+
+<!-- ===================== 桌面 ===================== -->
+<main class="desktop">
+  {if $preload}<div id="dq-preload" class="ar-scope" hidden>{$preload|raw}</div>{/if}
+  <div class="desk-icons"></div>
+  <aside class="widget">
+    <div class="widget-head">
+      <span class="avatar">{if $avatar}<img src="{$avatar}" alt="">{else}{$initial}{/if}</span>
+      <div>
+        <h2>{$owner}</h2>
+        <p>{$profile.role}</p>
+      </div>
+    </div>
+    {if $profile.bio}<p class="widget-bio">{$profile.bio}</p>{/if}
+    <div class="widget-time"><b id="w-time">--:--</b><span id="w-date"></span></div>
+  </aside>
+</main>
+
+<!-- ===================== Dock（由 mac.js 渲染） ===================== -->
+<nav class="dock"></nav>
+
+{if $icp}<a class="footer-icp" href="https://beian.miit.gov.cn/" target="_blank" rel="nofollow noopener">{$icp}</a>{/if}
+
+{if $pageJson}<script>window.DQ_PAGE = {$pageJson|raw};</script>
+{/if}<script src="/os-data?v={$dataVer}"></script>
+<script src="/static/js/os/icons.js?v=20261127p"></script>
+<script src="/static/js/os/common.js?v=20261128ul"></script>
+<script>DQ.cleanUrl(); DQ.autoView(false);</script>
+<script src="/static/js/os/mac.js?v=20261128dq"></script>
+</body>
+</html>

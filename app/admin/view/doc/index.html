@@ -1,0 +1,112 @@
+{extend name="layout/base" /}
+
+{block name="css"}
+<link rel="stylesheet" href="/static/css/admin-content.css?v=20261125">
+{/block}
+
+{block name="content"}
+<div id="skeleton"><div class="sk-card"><div class="skeleton sk-line" style="width:40%"></div><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div></div></div>
+
+<div id="app" v-cloak>
+  <div class="admin-card">
+    <div class="biz-toolbar">
+      <input class="search-input" type="search" autocomplete="off" v-model="keyword" placeholder="搜索文档" @keyup.enter="load">
+      <button class="btn-default" @click="load"><i class="fa-solid fa-magnifying-glass"></i> 搜索</button>
+      <span style="color:var(--text-muted);font-size:12px;">显示在「访达」窗口里，按标签分组</span>
+      <div class="spacer"></div>
+      <button class="btn-primary" @click="openEdit(null)"><i class="fa-solid fa-plus"></i> 新增文档</button>
+    </div>
+    <div style="padding:0 20px 20px;">
+      <div v-if="loading" class="biz-loading"></div>
+      <template v-else>
+        <table class="biz-table" v-if="list.length">
+          <thead>
+            <tr>
+              <th style="width:70px">排序</th>
+              <th>标题 / 链接</th>
+              <th style="width:110px">标签</th>
+              <th style="width:100px">来源</th>
+              <th style="width:80px">状态</th>
+              <th style="width:170px">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in list" :key="item.id">
+              <td>[[ item.sort ]]</td>
+              <td><div style="font-weight:600">[[ item.title ]]</div><div class="cell-sub"><a :href="item.url" target="_blank" rel="nofollow noopener">[[ item.url ]]</a></div></td>
+              <td><span class="badge badge-primary" v-if="item.tag">[[ item.tag ]]</span><span v-else style="color:var(--text-muted);font-size:12px;">其他</span></td>
+              <td>[[ item.source || '-' ]]</td>
+              <td><span :class="item.status == 1 ? 'badge badge-success' : 'badge badge-default'" style="cursor:pointer" title="点击切换" @click="toggle(item)">[[ item.status == 1 ? '显示' : '隐藏' ]]</span></td>
+              <td style="white-space:nowrap">
+                <button class="biz-btn biz-btn-edit" @click="openEdit(item)"><i class="fa-solid fa-pen-to-square"></i> 编辑</button>
+                <button class="biz-btn biz-btn-del" @click="del(item)"><i class="fa-solid fa-trash-can"></i> 删除</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div v-else class="biz-empty"><i class="fa-solid fa-folder-open"></i><p>[[ keyword ? '没有符合条件的文档' : '还没有文档，点右上角「新增文档」' ]]</p></div>
+      </template>
+    </div>
+  </div>
+
+  <div class="modal-mask" v-if="modal.show">
+    <div class="modal-box" style="width:720px">
+      <div class="modal-header">
+        <h4>[[ modal.form.id ? '编辑文档' : '新增文档' ]]</h4>
+        <button class="modal-close" @click="modal.show=false"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+          <div class="form-item">
+            <div class="form-item-label required">标题</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.title" maxlength="150" placeholder="如：我的效率工具清单"></div>
+          </div>
+          <div class="form-item">
+            <div class="form-item-label required">链接</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.url" maxlength="500" placeholder="https://"></div>
+          </div>
+        <div class="biz-form-2col">
+          <div class="form-item">
+            <div class="form-item-label">标签</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.tag" maxlength="20" placeholder="如：工具、笔记（不填归到「其他」）"></div>
+          </div>
+          <div class="form-item">
+            <div class="form-item-label">来源</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.source" maxlength="20" placeholder="如：飞书、语雀、公众号"></div>
+          </div>
+        </div>
+        <div class="biz-form-2col">
+          <div class="form-item">
+            <div class="form-item-label">排序 / 状态</div>
+            <div class="form-item-content" style="display:flex;align-items:center;gap:16px;">
+              <div class="biz-spinner">
+                <button class="biz-spinner-btn" @click="modal.form.sort > 0 ? modal.form.sort-- : null">−</button>
+                <input type="number" class="biz-spinner-input" v-model.number="modal.form.sort" min="0">
+                <button class="biz-spinner-btn" @click="modal.form.sort++">+</button>
+              </div>
+              <label class="form-switch-wrap">
+                <input type="checkbox" :checked="modal.form.status == 1" @change="modal.form.status = $event.target.checked ? 1 : 0">
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+                <span>[[ modal.form.status == 1 ? '显示' : '隐藏' ]]</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-default" @click="modal.show=false">取消</button>
+        <button class="btn-primary" :disabled="modal.saving || !!modal.uploading" @click="save">[[ modal.saving ? '保存中…' : '保存' ]]</button>
+      </div>
+    </div>
+  </div>
+</div>
+{/block}
+
+{block name="js"}
+<script src="/static/js/admin-content.js?v=20261125"></script>
+<script>
+ContentPage({
+  base: '/admin/doc', label: 'title',
+  defaults: { title: '', url: '', tag: '', source: '飞书' }
+}).mount('#app');
+</script>
+{/block}

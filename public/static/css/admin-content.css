@@ -1,0 +1,46 @@
+/* 后台「桌面内容」各页共用：骨架屏、图标、分段选择、HTML 编辑器 */
+.sk-card { background: #fff; border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+.sk-line { height: 14px; margin: 12px 0; }
+
+.cell-ic { width: 40px; height: 40px; font-size: 20px; display: block; }
+.cell-thumb { width: 96px; height: 54px; border-radius: 8px; object-fit: cover; display: block; background: var(--bg); }
+.cell-thumb-ph { width: 96px; height: 54px; border-radius: 8px; background: var(--bg); display: grid; place-items: center; color: var(--text-muted); }
+.cell-sub { font-size: 12px; color: var(--text-muted); max-width: 420px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cell-sub a { color: var(--primary); }
+
+/* 图标选择 */
+.icon-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 10px; }
+.icon-pick button {
+  border: 2px solid transparent;
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 8px 4px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.icon-pick button .ic { width: 36px; height: 36px; font-size: 18px; display: block; }
+.icon-pick button.on { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+.icon-custom { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 12px; color: var(--text-muted); }
+.icon-custom .ic { width: 48px; height: 48px; font-size: 24px; display: block; }
+.icon-custom label { cursor: pointer; color: var(--primary); }
+.icon-custom input[type=file] { display: none; }
+
+/* 分段选择 */
+.seg { display: inline-flex; background: var(--bg); border-radius: 10px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+.seg button { border: 0; background: none; padding: 6px 14px; border-radius: 8px; font-size: 13px; color: var(--text-muted); }
+.seg button.on { background: #fff; color: var(--primary); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+
+/* HTML 编辑 + 预览 */
+.html-editor { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.6; min-height: 280px; white-space: pre; tab-size: 2; }
+.html-preview { width: 100%; height: 360px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+.html-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+.html-tabs button { border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 4px 12px; font-size: 12px; color: var(--text-muted); }
+.html-tabs button.on { border-color: var(--primary); color: var(--primary); }
+
+.uploader-row { display: flex; gap: 12px; align-items: flex-start; }
+.uploader-row .form-input { flex: 1; }
+.cover-uploader input[type=file] { display: none; }

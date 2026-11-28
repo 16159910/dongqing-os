@@ -1,0 +1,20 @@
+{extend name="public/page" /}
+{block name="main"}
+<div class="ar-list-page">
+  <h1 class="ar-list-title">网址导航</h1>
+  <p class="ar-list-sub">共 {:count($list)} 个网址</p>
+  {foreach $cats as $cat}
+  <h2 class="nv-cat">{$cat ?: '其他'}</h2>
+  <ul class="nv-grid">
+    {foreach $list as $item}{if $item.category == $cat}
+    <li><a class="nv-card" href="{$item.page}"{if $item.type == 'qrcode' && $item.qrcode} data-qr="{$item.qrcode}" data-qr-name="{$item.name}"{/if}>
+      {if $item.icon}<img class="sw-icon sw-icon-xs" src="{$item.icon}" alt="" loading="lazy">{else}<span class="sw-icon sw-icon-xs sw-icon-ph ph-{$item.id % 8}">{:mb_substr($item.name, 0, 1)}</span>{/if}
+      <span><b>{$item.name}</b>{if $item.summary}<small>{$item.summary}</small>{/if}</span>
+      {if $item.type == 'qrcode' && $item.qrcode}<i class="fa-solid fa-qrcode nv-card-qr"></i>{/if}
+    </a></li>
+    {/if}{/foreach}
+  </ul>
+  {/foreach}
+  {if !$list}<p class="ar-empty">还没有网址。</p>{/if}
+</div>
+{/block}

@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>管理员登录 - {$siteConfig.site_name|default='冬青 OS'}</title>
+<link rel="icon" href="/static/img/holly.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/lib/fontawesome/css/all.min.css">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: #1a1f2e;
+  overflow: hidden;
+  height: 100vh;
+}
+#login-page { display: grid; grid-template-columns: 1fr 1fr; height: 100vh; }
+
+/* ===== 左侧小人面板 ===== */
+.left-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: linear-gradient(135deg, #d3dcec 0%, #c3cfe3 50%, #b4c3da 100%);
+  padding: 40px 48px;
+  overflow: hidden;
+}
+.left-panel .logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #3d465c;
+  z-index: 10;
+  position: relative;
+}
+.left-panel .logo .logo-icon {
+  width: 30px; height: 30px;
+  background: rgba(255, 255, 255, .4);
+  backdrop-filter: blur(8px);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  color: #1677ff;
+  font-size: 15px;
+}
+.left-panel .logo img { width: 30px; height: 30px; border-radius: 8px; object-fit: contain; }
+.characters-wrapper {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 420px;
+}
+.left-panel .footer-links {
+  display: flex;
+  gap: 28px;
+  font-size: 13px;
+  color: rgba(70, 80, 100, .7);
+  z-index: 10;
+  position: relative;
+}
+.left-panel .footer-links a { color: inherit; text-decoration: none; transition: color .2s; }
+.left-panel .footer-links a:hover { color: #333; }
+.left-panel::after {
+  content: "";
+  position: absolute;
+  top: 20%; right: 15%;
+  width: 260px; height: 260px;
+  background: rgba(140, 170, 220, .3);
+  border-radius: 50%;
+  filter: blur(80px);
+}
+.left-panel::before {
+  content: "";
+  position: absolute;
+  bottom: 15%; left: 10%;
+  width: 350px; height: 350px;
+  background: rgba(190, 205, 230, .25);
+  border-radius: 50%;
+  filter: blur(100px);
+}
+
+/* ===== 右侧表单 ===== */
+.right-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  padding: 40px;
+}
+.form-container { width: 100%; max-width: 400px; }
+.brand-icon { display: flex; justify-content: center; margin-bottom: 22px; }
+.brand-icon .ic {
+  width: 44px; height: 44px;
+  background: linear-gradient(135deg, #1677ff, #5fa5ff);
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff;
+  font-size: 20px;
+}
+.form-header { text-align: center; margin-bottom: 36px; }
+.form-header h1 { font-size: 26px; font-weight: 700; color: #1a1f2e; letter-spacing: -.5px; margin-bottom: 6px; }
+.form-header p { font-size: 14px; color: #888; }
+
+.form-group { margin-bottom: 20px; }
+.form-group label { display: block; font-size: 13px; font-weight: 500; color: #333; margin-bottom: 8px; }
+.form-group .input-wrapper { position: relative; }
+.form-group input {
+  width: 100%;
+  height: 48px;
+  border: none;
+  border-bottom: 1.5px solid #e0e0e0;
+  padding: 0 40px 0 0;
+  font-size: 15px;
+  font-family: inherit;
+  color: #1a1f2e;
+  background: transparent;
+  outline: none;
+  transition: border-color .3s;
+}
+.form-group input:focus { border-bottom-color: #1677ff; }
+.form-group input::placeholder { color: #ccc; }
+.form-group input[type="password"]:not(:placeholder-shown) { letter-spacing: 2px; }
+.form-group input[type="password"]::-ms-reveal,
+.form-group input[type="password"]::-ms-clear { display: none; }
+.toggle-password {
+  position: absolute;
+  right: 0; top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #666;
+  padding: 6px;
+  transition: color .2s;
+}
+.toggle-password:hover { color: #333; }
+
+.error-msg {
+  display: none;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #dc2626;
+  background: rgba(220, 38, 38, .08);
+  border: 1px solid rgba(220, 38, 38, .2);
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+.form-group input.error { border-bottom-color: #dc2626; }
+.form-group label.error-label { color: #dc2626; }
+
+.btn-login {
+  position: relative;
+  width: 100%;
+  height: 50px;
+  border-radius: 25px;
+  border: 1.5px solid #1a1f2e;
+  background: #1a1f2e;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  margin-top: 8px;
+  transition: all .3s;
+}
+.btn-login:disabled { opacity: .7; cursor: not-allowed; }
+.btn-login .btn-text { display: inline-block; transition: all .3s; }
+.btn-login .btn-hover-content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #1677ff;
+  color: #fff;
+  opacity: 0;
+  transition: all .3s;
+  border-radius: 25px;
+}
+.btn-login:hover .btn-text { transform: translateX(40px); opacity: 0; }
+.btn-login:hover .btn-hover-content { opacity: 1; }
+
+.back-link { text-align: center; font-size: 13px; color: #888; margin-top: 28px; }
+.back-link a { color: #1677ff; font-weight: 600; text-decoration: none; }
+.back-link a:hover { text-decoration: underline; }
+
+/* ===== 四个小人 ===== */
+.characters-scene { position: relative; width: 480px; height: 360px; }
+.character {
+  position: absolute;
+  bottom: 0;
+  transition: all .7s ease-in-out;
+  transform-origin: bottom center;
+}
+.char-purple { left: 60px; width: 170px; height: 370px; background: #6c3ff5; border-radius: 10px 10px 0 0; z-index: 1; }
+.char-black  { left: 220px; width: 115px; height: 290px; background: #2d2d2d; border-radius: 8px 8px 0 0; z-index: 2; }
+.char-orange { left: 0; width: 230px; height: 190px; background: #ff9b6b; border-radius: 115px 115px 0 0; z-index: 3; }
+.char-yellow { left: 290px; width: 135px; height: 215px; background: #e8d754; border-radius: 68px 68px 0 0; z-index: 4; }
+
+.eyes { position: absolute; display: flex; transition: all .7s ease-in-out; }
+.eyeball {
+  border-radius: 50%;
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: height .15s ease;
+  overflow: hidden;
+}
+.pupil { border-radius: 50%; background: #2d2d2d; transition: transform .1s ease-out; }
+.bare-pupil { width: 12px; height: 12px; border-radius: 50%; background: #2d2d2d; transition: transform .7s ease-in-out; }
+.yellow-mouth {
+  position: absolute;
+  width: 50px; height: 4px;
+  background: #2d2d2d;
+  border-radius: 2px;
+  transition: all .7s ease-in-out;
+}
+@keyframes shakeHead {
+  0%, 100% { translate: 0 0; }
+  10% { translate: -9px 0; }
+  20% { translate: 7px 0; }
+  30% { translate: -6px 0; }
+  40% { translate: 5px 0; }
+  50% { translate: -4px 0; }
+  60% { translate: 3px 0; }
+  70% { translate: -2px 0; }
+  80% { translate: 1px 0; }
+  90% { translate: -.5px 0; }
+}
+.eyes.shake-head, .yellow-mouth.shake-head, .orange-mouth.shake-head {
+  animation: shakeHead .8s cubic-bezier(.36, .07, .19, .97) both;
+}
+.orange-mouth {
+  position: absolute;
+  width: 28px; height: 14px;
+  border: 3px solid #2d2d2d;
+  border-top: none;
+  border-radius: 0 0 14px 14px;
+  opacity: 0;
+  transition: all .7s ease-in-out;
+}
+.orange-mouth.visible { opacity: 1; }
+
+@media (max-width: 900px) {
+  #login-page { grid-template-columns: 1fr; }
+  .left-panel { display: none; }
+}
+</style>
+</head>
+
+<body>
+<div id="login-page">
+  <!-- 左侧：小人面板 -->
+  <div class="left-panel">
+    <div class="logo">
+      <img src="/static/img/holly.svg" alt="logo">
+      <span>{$siteConfig.site_name|default='冬青 OS'} · 管理后台</span>
+    </div>
+    <div class="characters-wrapper">
+      <div class="characters-scene">
+        <div class="character char-purple" id="char-purple">
+          <div class="eyes" id="purple-eyes" style="left: 45px; top: 40px; gap: 28px">
+            <div class="eyeball" id="purple-eye-l" style="width: 18px; height: 18px">
+              <div class="pupil" id="purple-pupil-l" style="width: 7px; height: 7px"></div>
+            </div>
+            <div class="eyeball" id="purple-eye-r" style="width: 18px; height: 18px">
+              <div class="pupil" id="purple-pupil-r" style="width: 7px; height: 7px"></div>
+            </div>
+          </div>
+        </div>
+        <div class="character char-black" id="char-black">
+          <div class="eyes" id="black-eyes" style="left: 26px; top: 32px; gap: 20px">
+            <div class="eyeball" id="black-eye-l" style="width: 16px; height: 16px">
+              <div class="pupil" id="black-pupil-l" style="width: 6px; height: 6px"></div>
+            </div>
+            <div class="eyeball" id="black-eye-r" style="width: 16px; height: 16px">
+              <div class="pupil" id="black-pupil-r" style="width: 6px; height: 6px"></div>
+            </div>
+          </div>
+        </div>
+        <div class="character char-orange" id="char-orange">
+          <div class="eyes" id="orange-eyes" style="left: 82px; top: 90px; gap: 28px">
+            <div class="bare-pupil" id="orange-pupil-l"></div>
+            <div class="bare-pupil" id="orange-pupil-r"></div>
+          </div>
+          <div class="orange-mouth" id="orange-mouth" style="left: 90px; top: 120px"></div>
+        </div>
+        <div class="character char-yellow" id="char-yellow">
+          <div class="eyes" id="yellow-eyes" style="left: 52px; top: 40px; gap: 20px">
+            <div class="bare-pupil" id="yellow-pupil-l"></div>
+            <div class="bare-pupil" id="yellow-pupil-r"></div>
+          </div>
+          <div class="yellow-mouth" id="yellow-mouth" style="left: 40px; top: 88px"></div>
+        </div>
+      </div>
+    </div>
+    <div class="footer-links">
+      <a href="/">返回网站首页</a>
+    </div>
+  </div>
+
+  <!-- 右侧：登录表单 -->
+  <div class="right-panel">
+    <div class="form-container">
+      <div class="brand-icon">
+        <div class="ic"><i class="fa-solid fa-gamepad"></i></div>
+      </div>
+      <div class="form-header">
+        <h1>欢迎回来！</h1>
+        <p>请输入管理员账号和密码</p>
+      </div>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label id="username-label" for="username">账号</label>
+          <div class="input-wrapper">
+            <input type="text" id="username" placeholder="请输入管理员账号" autocomplete="username">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label id="password-label" for="password">密码</label>
+          <div class="input-wrapper">
+            <input type="password" id="password" placeholder="••••••••" autocomplete="current-password">
+            <button type="button" class="toggle-password" id="toggle-password">
+              <svg id="eye-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg id="eye-off-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="error-msg" id="error-msg"></div>
+
+        <button type="submit" class="btn-login" id="btn-login">
+          <span class="btn-text">登 录</span>
+          <div class="btn-hover-content">
+            <span>登 录</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"/>
+              <polyline points="12 5 19 12 12 19"/>
+            </svg>
+          </div>
+        </button>
+      </form>
+
+      <div class="back-link">
+        {$siteConfig.site_name|default='冬青 OS'}管理后台 · <a href="/">回到前台</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+window.CSRF_TOKEN = '{:session("__token__") ?: token()}';
+
+// ============ 密码显隐 ============
+const passwordInput = document.getElementById("password");
+const usernameInput = document.getElementById("username");
+const toggleBtn = document.getElementById("toggle-password");
+const eyeIcon = document.getElementById("eye-icon");
+const eyeOffIcon = document.getElementById("eye-off-icon");
+let showPassword = false;
+let isLoginError = false;
+
+toggleBtn.addEventListener("click", () => {
+  showPassword = !showPassword;
+  passwordInput.type = showPassword ? "text" : "password";
+  eyeIcon.style.display = showPassword ? "none" : "block";
+  eyeOffIcon.style.display = showPassword ? "block" : "none";
+  updateCharacters();
+  if (showPassword) schedulePeek();
+});
+
+// ============ 鼠标跟踪与小人动画 ============
+let mouseX = 0, mouseY = 0;
+let isTyping = false;
+let isLookingAtEachOther = false;
+let isPurpleBlinking = false;
+let isBlackBlinking = false;
+let isPurplePeeking = false;
+let typingTimer = null;
+let isPasswordFocused = false;
+
+document.addEventListener("mousemove", (e) => {
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+  if (!isTyping && !isLoginError) updateCharacters();
+});
+
+usernameInput.addEventListener("focus", () => setTyping(true));
+usernameInput.addEventListener("blur", () => setTyping(false));
+usernameInput.addEventListener("input", () => updateCharacters());
+passwordInput.addEventListener("focus", () => { isPasswordFocused = true; updateCharacters(); });
+passwordInput.addEventListener("blur", () => { isPasswordFocused = false; updateCharacters(); });
+passwordInput.addEventListener("input", () => updateCharacters());
+
+function setTyping(typing) {
+  isTyping = typing;
+  if (typing) {
+    isLookingAtEachOther = true;
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(() => {
+      isLookingAtEachOther = false;
+      updateCharacters();
+    }, 800);
+  } else {
+    isLookingAtEachOther = false;
+  }
+  updateCharacters();
+}
+
+// 眨眼
+function scheduleBlinkPurple() {
+  setTimeout(() => {
+    isPurpleBlinking = true;
+    updateCharacters();
+    setTimeout(() => {
+      isPurpleBlinking = false;
+      updateCharacters();
+      scheduleBlinkPurple();
+    }, 150);
+  }, Math.random() * 4000 + 3000);
+}
+function scheduleBlinkBlack() {
+  setTimeout(() => {
+    isBlackBlinking = true;
+    updateCharacters();
+    setTimeout(() => {
+      isBlackBlinking = false;
+      updateCharacters();
+      scheduleBlinkBlack();
+    }, 150);
+  }, Math.random() * 4000 + 3000);
+}
+scheduleBlinkPurple();
+scheduleBlinkBlack();
+
+// 密码可见时紫色小人偷瞄
+function schedulePeek() {
+  if (passwordInput.value.length > 0 && showPassword) {
+    setTimeout(() => {
+      if (passwordInput.value.length > 0 && showPassword) {
+        isPurplePeeking = true;
+        updateCharacters();
+        setTimeout(() => {
+          isPurplePeeking = false;
+          updateCharacters();
+          schedulePeek();
+        }, 800);
+      }
+    }, Math.random() * 3000 + 2000);
+  }
+}
+
+function calcPosition(el) {
+  const rect = el.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 3;
+  const dx = mouseX - cx;
+  const dy = mouseY - cy;
+  const faceX = Math.max(-15, Math.min(15, dx / 20));
+  const faceY = Math.max(-10, Math.min(10, dy / 30));
+  const bodySkew = Math.max(-6, Math.min(6, -dx / 120));
+  return { faceX, faceY, bodySkew };
+}
+
+function calcPupilOffset(el, maxDist) {
+  const rect = el.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const dx = mouseX - cx;
+  const dy = mouseY - cy;
+  const dist = Math.min(Math.sqrt(dx * dx + dy * dy), maxDist);
+  const angle = Math.atan2(dy, dx);
+  return { x: Math.cos(angle) * dist, y: Math.sin(angle) * dist };
+}
+
+function updateCharacters() {
+  const purple = document.getElementById("char-purple");
+  const black = document.getElementById("char-black");
+  const orange = document.getElementById("char-orange");
+  const yellow = document.getElementById("char-yellow");
+
+  const purplePos = calcPosition(purple);
+  const blackPos = calcPosition(black);
+  const orangePos = calcPosition(orange);
+  const yellowPos = calcPosition(yellow);
+
+  const pwdLen = passwordInput.value.length;
+  const isShowingPwd = pwdLen > 0 && showPassword;
+  // 输密码（密文）时小人集体回避
+  const isLookingAway = isPasswordFocused && !showPassword;
+
+  // ---- 紫色 ----
+  if (isShowingPwd) {
+    purple.style.transform = "skewX(0deg)";
+    purple.style.height = "370px";
+  } else if (isLookingAway) {
+    purple.style.transform = "skewX(-14deg) translateX(-20px)";
+    purple.style.height = "410px";
+  } else if (isTyping) {
+    purple.style.transform = `skewX(${(purplePos.bodySkew || 0) - 12}deg) translateX(40px)`;
+    purple.style.height = "410px";
+  } else {
+    purple.style.transform = `skewX(${purplePos.bodySkew}deg)`;
+    purple.style.height = "370px";
+  }
+
+  const purpleEyes = document.getElementById("purple-eyes");
+  const purpleEyeL = document.getElementById("purple-eye-l");
+  const purpleEyeR = document.getElementById("purple-eye-r");
+  const purplePupilL = document.getElementById("purple-pupil-l");
+  const purplePupilR = document.getElementById("purple-pupil-r");
+
+  purpleEyeL.style.height = isPurpleBlinking ? "2px" : "18px";
+  purpleEyeR.style.height = isPurpleBlinking ? "2px" : "18px";
+
+  if (isLoginError) {
+    purpleEyes.style.left = "30px";
+    purpleEyes.style.top = "55px";
+    purplePupilL.style.transform = "translate(-3px, 4px)";
+    purplePupilR.style.transform = "translate(-3px, 4px)";
+  } else if (isLookingAway) {
+    purpleEyes.style.left = "20px";
+    purpleEyes.style.top = "25px";
+    purplePupilL.style.transform = "translate(-5px, -5px)";
+    purplePupilR.style.transform = "translate(-5px, -5px)";
+  } else if (isShowingPwd) {
+    purpleEyes.style.left = "20px";
+    purpleEyes.style.top = "35px";
+    const px = isPurplePeeking ? 4 : -4;
+    const py = isPurplePeeking ? 5 : -4;
+    purplePupilL.style.transform = `translate(${px}px, ${py}px)`;
+    purplePupilR.style.transform = `translate(${px}px, ${py}px)`;
+  } else if (isLookingAtEachOther) {
+    purpleEyes.style.left = "55px";
+    purpleEyes.style.top = "65px";
+    purplePupilL.style.transform = "translate(3px, 4px)";
+    purplePupilR.style.transform = "translate(3px, 4px)";
+  } else {
+    purpleEyes.style.left = 45 + purplePos.faceX + "px";
+    purpleEyes.style.top = 40 + purplePos.faceY + "px";
+    const po = calcPupilOffset(purpleEyeL, 5);
+    purplePupilL.style.transform = `translate(${po.x}px, ${po.y}px)`;
+    purplePupilR.style.transform = `translate(${po.x}px, ${po.y}px)`;
+  }
+
+  // ---- 黑色 ----
+  if (isShowingPwd) {
+    black.style.transform = "skewX(0deg)";
+  } else if (isLookingAway) {
+    black.style.transform = "skewX(12deg) translateX(-10px)";
+  } else if (isLookingAtEachOther) {
+    black.style.transform = `skewX(${(blackPos.bodySkew || 0) * 1.5 + 10}deg) translateX(20px)`;
+  } else if (isTyping) {
+    black.style.transform = `skewX(${(blackPos.bodySkew || 0) * 1.5}deg)`;
+  } else {
+    black.style.transform = `skewX(${blackPos.bodySkew}deg)`;
+  }
+
+  const blackEyes = document.getElementById("black-eyes");
+  const blackEyeL = document.getElementById("black-eye-l");
+  const blackEyeR = document.getElementById("black-eye-r");
+  const blackPupilL = document.getElementById("black-pupil-l");
+  const blackPupilR = document.getElementById("black-pupil-r");
+
+  blackEyeL.style.height = isBlackBlinking ? "2px" : "16px";
+  blackEyeR.style.height = isBlackBlinking ? "2px" : "16px";
+
+  if (isLoginError) {
+    blackEyes.style.left = "15px";
+    blackEyes.style.top = "40px";
+    blackPupilL.style.transform = "translate(-3px, 4px)";
+    blackPupilR.style.transform = "translate(-3px, 4px)";
+  } else if (isLookingAway) {
+    blackEyes.style.left = "10px";
+    blackEyes.style.top = "20px";
+    blackPupilL.style.transform = "translate(-4px, -5px)";
+    blackPupilR.style.transform = "translate(-4px, -5px)";
+  } else if (isShowingPwd) {
+    blackEyes.style.left = "10px";
+    blackEyes.style.top = "28px";
+    blackPupilL.style.transform = "translate(-4px, -4px)";
+    blackPupilR.style.transform = "translate(-4px, -4px)";
+  } else if (isLookingAtEachOther) {
+    blackEyes.style.left = "32px";
+    blackEyes.style.top = "12px";
+    blackPupilL.style.transform = "translate(0px, -4px)";
+    blackPupilR.style.transform = "translate(0px, -4px)";
+  } else {
+    blackEyes.style.left = 26 + blackPos.faceX + "px";
+    blackEyes.style.top = 32 + blackPos.faceY + "px";
+    const bo = calcPupilOffset(blackEyeL, 4);
+    blackPupilL.style.transform = `translate(${bo.x}px, ${bo.y}px)`;
+    blackPupilR.style.transform = `translate(${bo.x}px, ${bo.y}px)`;
+  }
+
+  // ---- 橙色 ----
+  const orangeMouth = document.getElementById("orange-mouth");
+  if (isLoginError) {
+    orangeMouth.style.left = 80 + orangePos.faceX + "px";
+    orangeMouth.style.top = "130px";
+  }
+  if (isShowingPwd) {
+    orange.style.transform = "skewX(0deg)";
+  } else {
+    orange.style.transform = `skewX(${orangePos.bodySkew}deg)`;
+  }
+
+  const orangeEyes = document.getElementById("orange-eyes");
+  const orangePupilL = document.getElementById("orange-pupil-l");
+  const orangePupilR = document.getElementById("orange-pupil-r");
+
+  if (isLoginError) {
+    orangeEyes.style.left = "60px";
+    orangeEyes.style.top = "95px";
+    orangePupilL.style.transform = "translate(-3px, 4px)";
+    orangePupilR.style.transform = "translate(-3px, 4px)";
+  } else if (isLookingAway) {
+    orangeEyes.style.left = "50px";
+    orangeEyes.style.top = "75px";
+    orangePupilL.style.transform = "translate(-5px, -5px)";
+    orangePupilR.style.transform = "translate(-5px, -5px)";
+  } else if (isShowingPwd) {
+    orangeEyes.style.left = "50px";
+    orangeEyes.style.top = "85px";
+    orangePupilL.style.transform = "translate(-5px, -4px)";
+    orangePupilR.style.transform = "translate(-5px, -4px)";
+  } else {
+    orangeEyes.style.left = 82 + orangePos.faceX + "px";
+    orangeEyes.style.top = 90 + orangePos.faceY + "px";
+    const oo = calcPupilOffset(orangePupilL, 5);
+    orangePupilL.style.transform = `translate(${oo.x}px, ${oo.y}px)`;
+    orangePupilR.style.transform = `translate(${oo.x}px, ${oo.y}px)`;
+  }
+
+  // ---- 黄色 ----
+  if (isShowingPwd) {
+    yellow.style.transform = "skewX(0deg)";
+  } else {
+    yellow.style.transform = `skewX(${yellowPos.bodySkew}deg)`;
+  }
+
+  const yellowEyes = document.getElementById("yellow-eyes");
+  const yellowPupilL = document.getElementById("yellow-pupil-l");
+  const yellowPupilR = document.getElementById("yellow-pupil-r");
+  const yellowMouth = document.getElementById("yellow-mouth");
+
+  if (isLoginError) {
+    yellowEyes.style.left = "35px";
+    yellowEyes.style.top = "45px";
+    yellowPupilL.style.transform = "translate(-3px, 4px)";
+    yellowPupilR.style.transform = "translate(-3px, 4px)";
+    yellowMouth.style.left = "30px";
+    yellowMouth.style.top = "92px";
+    yellowMouth.style.transform = "rotate(-8deg)";
+  } else if (isLookingAway) {
+    yellowEyes.style.left = "20px";
+    yellowEyes.style.top = "30px";
+    yellowPupilL.style.transform = "translate(-5px, -5px)";
+    yellowPupilR.style.transform = "translate(-5px, -5px)";
+    yellowMouth.style.left = "15px";
+    yellowMouth.style.top = "78px";
+    yellowMouth.style.transform = "rotate(0deg)";
+  } else if (isShowingPwd) {
+    yellowEyes.style.left = "20px";
+    yellowEyes.style.top = "35px";
+    yellowPupilL.style.transform = "translate(-5px, -4px)";
+    yellowPupilR.style.transform = "translate(-5px, -4px)";
+    yellowMouth.style.left = "10px";
+    yellowMouth.style.top = "88px";
+    yellowMouth.style.transform = "rotate(0deg)";
+  } else {
+    yellowEyes.style.left = 52 + yellowPos.faceX + "px";
+    yellowEyes.style.top = 40 + yellowPos.faceY + "px";
+    const yo = calcPupilOffset(yellowPupilL, 5);
+    yellowPupilL.style.transform = `translate(${yo.x}px, ${yo.y}px)`;
+    yellowPupilR.style.transform = `translate(${yo.x}px, ${yo.y}px)`;
+    yellowMouth.style.left = 40 + yellowPos.faceX + "px";
+    yellowMouth.style.top = 88 + yellowPos.faceY + "px";
+    yellowMouth.style.transform = "rotate(0deg)";
+  }
+}
+
+// ============ 登录失败动画 ============
+let errorRecoverTimer = null;
+const shakeIds = ["purple-eyes", "black-eyes", "orange-eyes", "yellow-eyes", "yellow-mouth", "orange-mouth"];
+
+function triggerLoginError() {
+  if (errorRecoverTimer) {
+    clearTimeout(errorRecoverTimer);
+    errorRecoverTimer = null;
+  }
+  const shakeEls = shakeIds.map((id) => document.getElementById(id));
+  shakeEls.forEach((el) => el.classList.remove("shake-head"));
+  void document.body.offsetHeight; // 强制重排以重启动画
+
+  isLoginError = true;
+  isPasswordFocused = false;
+  updateCharacters();
+  document.getElementById("orange-mouth").classList.add("visible");
+
+  setTimeout(() => {
+    shakeEls.forEach((el) => el.classList.add("shake-head"));
+  }, 350);
+
+  errorRecoverTimer = setTimeout(() => {
+    isLoginError = false;
+    errorRecoverTimer = null;
+    document.getElementById("orange-mouth").classList.remove("visible");
+    shakeEls.forEach((el) => el.classList.remove("shake-head"));
+    updateCharacters();
+  }, 2500);
+}
+
+// ============ 登录提交 ============
+const errEl = document.getElementById("error-msg");
+const usernameLabel = document.getElementById("username-label");
+const pwdLabel = document.getElementById("password-label");
+
+function showError(msg, field) {
+  errEl.textContent = msg;
+  errEl.style.display = "block";
+  if (field === "username") {
+    usernameInput.classList.add("error");
+    usernameLabel.classList.add("error-label");
+  } else if (field === "password") {
+    passwordInput.classList.add("error");
+    pwdLabel.classList.add("error-label");
+  }
+  triggerLoginError();
+}
+
+document.getElementById("login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = usernameInput.value.trim();
+  const pwd = passwordInput.value;
+
+  errEl.style.display = "none";
+  usernameInput.classList.remove("error");
+  passwordInput.classList.remove("error");
+  usernameLabel.classList.remove("error-label");
+  pwdLabel.classList.remove("error-label");
+
+  if (!username) return showError("请输入管理员账号", "username");
+  if (!pwd) return showError("请输入密码", "password");
+
+  const btn = document.getElementById("btn-login");
+  btn.querySelector(".btn-text").textContent = "登录中…";
+  btn.disabled = true;
+
+  try {
+    const res = await fetch("/admin/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": window.CSRF_TOKEN || "" },
+      body: JSON.stringify({ username: username, password: pwd })
+    });
+    const data = await res.json();
+    if (data.code === 0) {
+      btn.querySelector(".btn-text").textContent = "登录成功，跳转中…";
+      location.href = (data.data && data.data.redirect) || "/admin";
+      return;
+    }
+    showError(data.msg || "账号或密码错误", "password");
+  } catch (err) {
+    showError("网络异常，请稍后重试", "password");
+  }
+  btn.querySelector(".btn-text").textContent = "登 录";
+  btn.disabled = false;
+});
+
+updateCharacters();
+</script>
+</body>
+</html>

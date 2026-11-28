@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="ar-html">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+{include file="public/seo" /}
+<link rel="icon" href="/static/img/holly.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/home/article.css?v=20261128sb2">
+</head>
+<body class="ar-page ar-scope {$wtClass}"{if $wtStyle} style="{$wtStyle}"{/if} data-ctx="{$ctxMode}" data-nodev="{$noDev}" data-bot="{$isBot}">
+{include file="article/_header" /}
+<main class="ar-wrap ar-list-page">
+  <h1 class="ar-list-title">文章</h1>
+  <p class="ar-list-sub">共 {:count($list)} 篇</p>
+  {if $list}
+  <ul class="ar-list">
+    {foreach $list as $item}
+    <li>
+      <a class="ar-item" href="{$item.url}">
+        <div class="ar-item-text">
+          <time datetime="{$item.date}">{$item.date}</time>
+          <h2>{$item.title}</h2>
+          {if $item.summary}<p>{$item.summary}</p>{/if}
+        </div>
+        {if $item.cover}<img class="ar-item-cover" src="{$item.cover}" alt="" loading="lazy" decoding="async">{/if}
+      </a>
+    </li>
+    {/foreach}
+  </ul>
+  {else}
+  <p class="ar-empty">还没有文章，敬请期待。</p>
+  {/if}
+</main>
+{include file="article/_footer" /}
+<script src="/static/js/article.js?v=20261128qr" defer></script>
+</body>
+</html>

@@ -1,0 +1,221 @@
+{extend name="layout/base" /}
+
+{block name="css"}
+<link rel="stylesheet" href="/static/css/admin-content.css?v=20261127">
+<style>
+.viz-root {
+  --surface-1: #fcfcfb;
+  --text-primary: #1a1f2e;
+  --text-secondary: #52514e;
+  --text-muted: #8a94a8;
+  --grid: #eceef3;
+  --series-1: #2a78d6;   /* 浏览次数 */
+  --series-2: #eb6834;   /* 访客人数 */
+  --bar: #2a78d6;
+}
+.st-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.st-head .seg { margin-left: auto; }
+.st-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.st-tile { background: #fff; border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); }
+.st-tile span { font-size: 12px; color: var(--text-muted); }
+.st-tile b { display: block; font-size: 28px; font-weight: 700; margin-top: 4px; min-width: 5ch; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.st-tile small { font-size: 12px; color: var(--text-muted); }
+.st-card-title { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+.st-card-title .sp { flex: 1; }
+.st-legend { display: flex; gap: 16px; font-size: 12px; color: var(--text-secondary); font-weight: 400; }
+.st-legend i { display: inline-block; width: 14px; height: 2px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+.st-link { font-size: 12px; font-weight: 400; color: var(--primary); cursor: pointer; background: none; border: 0; }
+.st-chart { position: relative; }
+.st-chart svg { display: block; width: 100%; height: 260px; overflow: visible; }
+.st-chart .axis { font-size: 11px; fill: var(--text-muted); }
+.st-tip { position: absolute; pointer-events: none; background: #1a1f2e; color: #fff; font-size: 12px; padding: 8px 10px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, -110%); box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+.st-tip div { display: flex; align-items: center; gap: 6px; }
+.st-tip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.st-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.st-bars { display: flex; flex-direction: column; gap: 10px; }
+.st-bar-row { display: grid; grid-template-columns: 120px 1fr 90px; gap: 10px; align-items: center; font-size: 13px; }
+.st-bar-row .nm { color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-bar-row .track { display: block; height: 10px; background: var(--grid); border-radius: 4px; overflow: hidden; }
+.st-bar-row .fill { display: block; height: 100%; background: var(--bar); border-radius: 0 4px 4px 0; min-width: 2px; }
+.st-bar-row .val { text-align: right; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.st-bar-row.wide { grid-template-columns: minmax(0, 1.4fr) 1fr 90px; }
+.st-empty { color: var(--text-muted); font-size: 13px; padding: 20px 0; text-align: center; }
+.st-note { font-size: 12px; color: var(--text-muted); margin-top: 10px; line-height: 1.7; }
+@media (max-width: 1000px) { .st-grid2 { grid-template-columns: 1fr; } }
+</style>
+{/block}
+
+{block name="content"}
+<div id="skeleton"><div class="sk-card"><div class="skeleton sk-line" style="width:40%"></div><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div></div></div>
+
+<div id="app" class="viz-root" v-cloak>
+  <div class="st-head">
+    <span style="color:var(--text-muted);font-size:12px;">数据由页面脚本上报，爬虫已过滤；「访客」按天去重，同一人隔天再来算两次</span>
+    <div class="seg">
+      <button type="button" v-for="d in [7, 30, 90]" :key="d" :class="{on: days === d}" @click="days = d; load()">近 [[ d ]] 天</button>
+    </div>
+  </div>
+
+  <div v-if="loading && !r" class="biz-loading"></div>
+  <template v-if="r">
+    <div class="st-tiles">
+      <div class="st-tile"><span>今日浏览</span><b>[[ fmt(r.today.pv) ]]</b><small>访客 [[ fmt(r.today.uv) ]]</small></div>
+      <div class="st-tile"><span>近 [[ r.days ]] 天浏览</span><b>[[ fmt(r.total.pv) ]]</b><small>访客 [[ fmt(r.total.uv) ]]</small></div>
+      <div class="st-tile"><span>近 [[ r.days ]] 天文章阅读</span><b>[[ fmt(sum(r.articles, 'pv')) ]]</b><small>[[ r.articles.length ]] 篇有人看</small></div>
+      <div class="st-tile"><span>近 [[ r.days ]] 天点击</span><b>[[ fmt(sum(r.clicks, 'pv')) ]]</b><small>应用、链接、视频等</small></div>
+    </div>
+
+    <!-- 趋势 -->
+    <div class="admin-card">
+      <div class="admin-card-body">
+        <div class="st-card-title">
+          每天的浏览与访客
+          <span class="st-legend"><span><i style="background:var(--series-1)"></i>浏览次数</span><span><i style="background:var(--series-2)"></i>访客人数</span></span>
+          <span class="sp"></span>
+          <button class="st-link" type="button" @click="showTable = !showTable">[[ showTable ? '看图表' : '看表格' ]]</button>
+        </div>
+        <div v-if="!showTable" class="st-chart" ref="chart" @pointermove="hover" @pointerleave="hi = -1">
+          <!-- 不用 viewBox：后台模板写在 HTML 里，属性名会被浏览器转成小写，SVG 不认；直接按实际宽度算坐标 -->
+          <svg :width="W" :height="H" role="img" aria-label="每天的浏览次数和访客人数">
+            <g v-for="t in ticks" :key="'g' + t">
+              <line :x1="PL" :x2="W - PR" :y1="y(t)" :y2="y(t)" stroke="var(--grid)" stroke-width="1" vector-effect="non-scaling-stroke" />
+            </g>
+            <path :d="line('pv')" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+            <path :d="line('uv')" fill="none" stroke="var(--series-2)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+            <g v-if="hi >= 0">
+              <line :x1="x(hi)" :x2="x(hi)" :y1="PT" :y2="H - PB" stroke="var(--text-muted)" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" />
+            </g>
+          </svg>
+          <!-- 轴标签和圆点用 HTML 画，避免 SVG 拉伸变形 -->
+          <span v-for="t in ticks" :key="'t' + t" class="axis" :style="{position:'absolute', left:'0', top: pctY(t) + '%', transform:'translateY(-50%)', fontSize:'11px', color:'var(--text-muted)'}">[[ t ]]</span>
+          <span v-for="(d, i) in r.daily" :key="'d' + i" v-show="showDay(i)" :style="{position:'absolute', top:'calc(100% - 16px)', left: pctX(i) + '%', transform:'translateX(-50%)', fontSize:'11px', color:'var(--text-muted)', whiteSpace:'nowrap'}">[[ d.day.slice(5) ]]</span>
+          <template v-if="hi >= 0">
+            <span v-for="k in ['pv', 'uv']" :key="'dot' + k" :style="{position:'absolute', left: pctX(hi) + '%', top: pctY(r.daily[hi][k]) + '%', width:'8px', height:'8px', borderRadius:'50%', background: k === 'pv' ? 'var(--series-1)' : 'var(--series-2)', boxShadow:'0 0 0 2px var(--surface-1)', transform:'translate(-50%,-50%)'}"></span>
+            <div class="st-tip" :style="{left: pctX(hi) + '%', top: pctY(Math.max(r.daily[hi].pv, r.daily[hi].uv)) + '%'}">
+              <b>[[ r.daily[hi].day ]]</b>
+              <div><i style="background:var(--series-1)"></i>浏览 [[ fmt(r.daily[hi].pv) ]]</div>
+              <div><i style="background:var(--series-2)"></i>访客 [[ fmt(r.daily[hi].uv) ]]</div>
+            </div>
+          </template>
+        </div>
+        <table v-else class="biz-table">
+          <thead><tr><th>日期</th><th>浏览次数</th><th>访客人数</th></tr></thead>
+          <tbody><tr v-for="d in [...r.daily].reverse()" :key="d.day"><td>[[ d.day ]]</td><td>[[ d.pv ]]</td><td>[[ d.uv ]]</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="st-grid2">
+      <div class="admin-card"><div class="admin-card-body">
+        <div class="st-card-title">访客从哪来</div>
+        <div class="st-bars" v-if="r.sources.length">
+          <div class="st-bar-row" v-for="s in r.sources" :key="s.key" :title="s.name + '：' + s.pv + ' 次进站，' + s.uv + ' 位访客'">
+            <span class="nm">[[ s.name ]]</span>
+            <span class="track"><span class="fill" :style="{width: pct(s.pv, r.sources) + '%'}"></span></span>
+            <span class="val">[[ fmt(s.pv) ]] · [[ share(s.pv, r.sources) ]]%</span>
+          </div>
+        </div>
+        <div v-else class="st-empty">还没有数据</div>
+        <div class="st-note">微信、QQ 内打开按浏览器识别；其余看访客是从哪个网站点进来的。</div>
+      </div></div>
+
+      <div class="admin-card"><div class="admin-card-body">
+        <div class="st-card-title">用什么设备看</div>
+        <div class="st-bars" v-if="r.devices.length">
+          <div class="st-bar-row" v-for="s in r.devices" :key="s.key">
+            <span class="nm">[[ s.name ]]</span>
+            <span class="track"><span class="fill" :style="{width: pct(s.pv, r.devices) + '%'}"></span></span>
+            <span class="val">[[ fmt(s.pv) ]] · [[ share(s.pv, r.devices) ]]%</span>
+          </div>
+        </div>
+        <div v-else class="st-empty">还没有数据</div>
+      </div></div>
+
+      <div class="admin-card"><div class="admin-card-body">
+        <div class="st-card-title">点击最多</div>
+        <div class="st-bars" v-if="r.clicks.length">
+          <div class="st-bar-row wide" v-for="s in r.clicks" :key="s.key">
+            <span class="nm" :title="s.name">[[ s.name ]]</span>
+            <span class="track"><span class="fill" :style="{width: pct(s.pv, r.clicks) + '%'}"></span></span>
+            <span class="val">[[ fmt(s.pv) ]] 次</span>
+          </div>
+        </div>
+        <div v-else class="st-empty">还没有数据</div>
+      </div></div>
+
+      <div class="admin-card"><div class="admin-card-body">
+        <div class="st-card-title">文章阅读排行</div>
+        <div class="st-bars" v-if="r.articles.length">
+          <div class="st-bar-row wide" v-for="s in r.articles" :key="s.key">
+            <span class="nm" :title="s.name">[[ s.name ]]</span>
+            <span class="track"><span class="fill" :style="{width: pct(s.pv, r.articles) + '%'}"></span></span>
+            <span class="val">[[ fmt(s.pv) ]] 次</span>
+          </div>
+        </div>
+        <div v-else class="st-empty">还没有数据</div>
+      </div></div>
+    </div>
+  </template>
+</div>
+{/block}
+
+{block name="js"}
+<script>
+_createAdminApp({
+  delimiters: ['[[', ']]'],
+  data() {
+    return { days: 30, r: null, loading: true, showTable: false, hi: -1, W: 1000, H: 260, PL: 40, PR: 10, PT: 12, PB: 26 };
+  },
+  mounted() {
+    document.getElementById('skeleton')?.remove();
+    this.load();
+    // 图表宽度跟着窗口变
+    this.ro = new ResizeObserver(() => { if (this.$refs.chart) this.W = this.$refs.chart.clientWidth || 1000; });
+  },
+  updated() {
+    if (this.$refs.chart && !this.observed) { this.ro.observe(this.$refs.chart); this.observed = true; this.W = this.$refs.chart.clientWidth; }
+    if (!this.$refs.chart) this.observed = false;
+  },
+  computed: {
+    max() {
+      const m = Math.max(1, ...this.r.daily.map(d => Math.max(d.pv, d.uv)));
+      const step = Math.pow(10, Math.floor(Math.log10(m)));
+      return Math.ceil(m / step) * step;
+    },
+    ticks() { return [0, 0.25, 0.5, 0.75, 1].map(f => Math.round(this.max * f)).filter((v, i, a) => a.indexOf(v) === i); }
+  },
+  methods: {
+    async load() {
+      this.loading = true;
+      const r = await BizHelper.get('/admin/stat/data?days=' + this.days);
+      this.loading = false;
+      if (r.code !== 0) return BizHelper.toast(r.msg, 'error');
+      this.r = r.data;
+      this.hi = -1;
+    },
+    fmt: (n) => Number(n || 0).toLocaleString('zh-CN'),
+    sum: (list, k) => list.reduce((s, x) => s + x[k], 0),
+    pct(v, list) { const m = Math.max(...list.map(x => x.pv), 1); return v / m * 100; },
+    share(v, list) { const t = this.sum(list, 'pv') || 1; return Math.round(v / t * 100); },
+    x(i) { const n = this.r.daily.length; return this.PL + (n <= 1 ? 0 : i / (n - 1)) * (this.W - this.PL - this.PR); },
+    y(v) { return this.PT + (1 - v / this.max) * (this.H - this.PT - this.PB); },
+    pctX(i) { return this.x(i) / this.W * 100; },
+    pctY(v) { return this.y(v) / this.H * 100; },
+    line(k) { return this.r.daily.map((d, i) => (i ? 'L' : 'M') + this.x(i).toFixed(1) + ' ' + this.y(d[k]).toFixed(1)).join(' '); },
+    /** 日期标签别太挤：按天数抽着显示 */
+    showDay(i) {
+      const n = this.r.daily.length, every = n <= 7 ? 1 : n <= 31 ? 5 : 15;
+      return i % every === 0 || i === n - 1;
+    },
+    /** 十字线吸附到最近的一天 */
+    hover(e) {
+      const box = this.$refs.chart.getBoundingClientRect();
+      const px = (e.clientX - box.left) / box.width * this.W;
+      const n = this.r.daily.length;
+      const i = Math.round((px - this.PL) / (this.W - this.PL - this.PR) * (n - 1));
+      this.hi = Math.max(0, Math.min(n - 1, i));
+    }
+  }
+}).mount('#app');
+</script>
+{/block}

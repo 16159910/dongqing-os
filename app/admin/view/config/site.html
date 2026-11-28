@@ -1,0 +1,546 @@
+{extend name="layout/base" /}
+
+{block name="css"}
+<link rel="stylesheet" href="/static/css/admin-content.css?v=20261125">
+<link rel="stylesheet" href="/static/css/home/icons.css?v=20261127c">
+<style>
+.lock-preview { position: relative; height: 200px; border-radius: 14px; overflow: hidden; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: linear-gradient(160deg, #0b1324, #12223b 45%, #1d1238) center / cover; max-width: 420px; }
+.lock-preview > * { position: relative; }
+.lock-preview .lp-mask { position: absolute; inset: 0; background: rgb(8, 10, 16); }
+.lp-time { font-size: 54px; font-weight: 800; line-height: 1; }
+.lock-thin .lp-time { font-weight: 200; }
+.lock-mono .lp-time { font-family: ui-monospace, Menlo, monospace; font-weight: 600; }
+.lp-name { font-size: 13px; font-weight: 700; margin-top: 8px; }
+.lp-sign { font-size: 12px; opacity: .8; }
+.lp-btn { font-size: 11px; padding: 5px 16px; border-radius: 999px; background: rgba(255,255,255,.22); border: 1px solid rgba(255,255,255,.35); margin-top: 4px; }
+.ctx-editor { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.ctx-row { display: flex; align-items: center; gap: 8px; width: 100%; }
+.ctx-no { width: 22px; height: 22px; border-radius: 50%; background: var(--bg); color: var(--text-muted); font-size: 11px; display: grid; place-items: center; flex: none; }
+.ctx-sep-line { flex: 1; height: 1px; background: var(--border); }
+.ctx-ops { margin-left: auto; display: flex; gap: 4px; }
+.ctx-ops button { border: 0; background: var(--bg); color: var(--text-muted); width: 30px; height: 30px; border-radius: 8px; }
+.ctx-ops button:hover:not(:disabled) { color: var(--primary); }
+.ctx-ops button:disabled { opacity: .35; }
+.wp-pick { display: flex; gap: 10px; margin-top: 6px; }
+.wp-pick button { border: 2px solid transparent; background: var(--bg); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-muted); }
+.wp-pick button.on { border-color: var(--primary); color: var(--primary); }
+.wp-pick span { width: 96px; height: 54px; border-radius: 6px; display: block; }
+.wp-aurora { background: radial-gradient(ellipse at 15% 20%, rgba(61,220,151,.5), transparent 60%), radial-gradient(ellipse at 85% 25%, rgba(255,107,94,.55), transparent 55%), linear-gradient(160deg, #0b1324, #1d1238); }
+.wp-paper { background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(120,88,38,.2)), linear-gradient(165deg, #f4ecd8, #e8d9b8); }
+.si-list { display: flex; flex-direction: column; }
+.si-row { display: grid; grid-template-columns: 90px 1fr 1fr; gap: 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.si-row:last-child { border-bottom: 0; }
+.si-head { padding-top: 0; font-size: 12px; color: var(--text-muted); }
+.si-row b { font-weight: 600; color: var(--text); }
+.si-cell { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.si-side { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.si-side .form-input { max-width: 200px; }
+.si-side a, .si-tip { font-size: 11px; color: var(--text-muted); }
+.si-side a { color: var(--primary); }
+.si-box { width: 52px; height: 52px; flex: none; border-radius: 12px; cursor: pointer; display: grid; place-items: center; background: var(--bg); position: relative; }
+.si-box:hover { outline: 2px dashed var(--primary); outline-offset: 2px; }
+.si-box img { width: 100%; height: 100%; object-fit: contain; }
+.si-box input { display: none; }
+.si-def { width: 46px; height: 46px; font-size: 22px; display: block; }
+.wt-pick { display: flex; flex-wrap: wrap; gap: 12px; }
+.wt-pick button { border: 2px solid transparent; background: var(--bg); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); }
+.wt-pick button.on { border-color: var(--primary); color: var(--primary); }
+.wt-demo { position: relative; width: 112px; height: 72px; border-radius: 8px; border: 1px solid; overflow: hidden; display: block; }
+.wt-demo i { position: absolute; left: 0; right: 0; top: 0; height: 14px; }
+.wt-demo em { position: absolute; left: 0; top: 14px; bottom: 0; width: 32px; }
+.wt-demo b { position: absolute; left: 44px; top: 22px; font-size: 18px; font-weight: 700; }
+.wt-demo u { position: absolute; left: 44px; top: 50px; width: 40px; height: 4px; border-radius: 2px; }
+.wt-colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-top: 14px; }
+.wt-colors label { display: flex; gap: 10px; align-items: center; }
+.wt-colors input[type=color] { width: 44px; height: 44px; border: 1px solid var(--border); border-radius: 10px; padding: 2px; background: #fff; cursor: pointer; }
+.wt-colors span { flex: 1; font-size: 12px; color: var(--text-muted); }
+.wt-colors span b { display: block; font-weight: 600; margin-bottom: 2px; }
+.wt-colors .form-input { height: 30px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+.open-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.open-pick label { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 10px; background: var(--bg); font-size: 13px; cursor: pointer; color: var(--text); }
+.open-pick label.on { background: var(--primary-light); color: var(--primary); }
+.open-pick input { display: none; }
+.open-pick b { font-size: 11px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--primary); color: #fff; display: grid; place-items: center; }
+</style>
+{/block}
+
+{block name="content"}
+<div id="skeleton"><div class="sk-card"><div class="skeleton sk-line" style="width:40%"></div><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div></div></div>
+
+<div id="app" v-cloak>
+  <div class="admin-card">
+    <div class="admin-card-body">
+      {if $section == 'basic'}
+      <fieldset class="biz-fieldset">
+        <legend><i class="fa-solid fa-circle-info"></i> 基本信息</legend>
+        <div class="biz-form-2col">
+          <div class="form-item">
+            <div class="form-item-label required">站点名称</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="form.site_name" maxlength="30" placeholder="冬青 OS"><div class="form-hint">显示在菜单栏左上角</div></div>
+          </div>
+          <div class="form-item">
+            <div class="form-item-label">站长名字</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="form.owner_name" maxlength="20" placeholder="冬青"><div class="form-hint">锁屏、小组件里显示</div></div>
+          </div>
+          <div class="form-item">
+            <div class="form-item-label">网页标题</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="form.site_title" maxlength="60"><div class="form-hint">浏览器标签上的文字，也是搜索结果的标题</div></div>
+          </div>
+          <div class="form-item">
+            <div class="form-item-label">我的身份</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="form.owner_role" maxlength="40" placeholder="如：站长 · 独立开发者"></div>
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-label">我的简介</div>
+          <div class="form-item-content"><textarea class="form-input" rows="3" v-model.trim="form.owner_bio" maxlength="300"></textarea><div class="form-hint">显示在电脑版桌面右上角小组件、手机版主屏顶部，最多 300 字</div></div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-label">网站描述</div>
+          <div class="form-item-content"><textarea class="form-input" rows="2" v-model.trim="form.site_desc" maxlength="200"></textarea><div class="form-hint">给搜索引擎看的一句话介绍</div></div>
+        </div>
+      </fieldset>
+      {/if}
+
+      {if $section == 'seo'}
+      <fieldset class="biz-fieldset">
+        <legend><i class="fa-solid fa-share-nodes"></i> 分享与搜索引擎</legend>
+        <div class="biz-form-2col">
+          <div class="form-item">
+            <div class="form-item-label">网站域名</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="form.site_url" placeholder="https://www.example.com"><div class="form-hint">上线后填写，分享链接、站点地图都用这个地址；不填按当前访问的域名</div></div>
+          </div>
+          <div class="form-item">
+            <div class="form-item-label">搜索关键词</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="form.seo_keywords" maxlength="100" placeholder="用英文逗号分隔"></div>
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-label">分享图</div>
+          <div class="form-item-content uploader-row">
+            <label class="cover-uploader" style="width:192px;height:100px;">
+              <img v-if="form.share_image" :src="form.share_image" alt="">
+              <template v-else><i class="fa-solid fa-image"></i><span>[[ uploading === 'share_image' ? '上传中…' : '上传' ]]</span></template>
+              <input type="file" accept="image/png,image/jpeg" @change="upload($event, 'share_image')">
+            </label>
+            <div style="flex:1">
+              <div class="form-hint">分享首页时卡片上的图，建议 1200×630。文章有封面时用文章封面；都没有就用头像</div>
+              <div class="form-hint">站点地图：<a href="/sitemap.xml" target="_blank">/sitemap.xml</a>（提交给百度、Google 站长平台）　RSS：<a href="/feed.xml" target="_blank">/feed.xml</a></div>
+              <a href="javascript:;" v-if="form.share_image" @click="form.share_image = ''" style="font-size:12px;">清除</a>
+            </div>
+          </div>
+        </div>
+      </fieldset>
+      {/if}
+
+      {if $section == 'look'}
+      <fieldset class="biz-fieldset">
+        <legend><i class="fa-solid fa-image"></i> 头像与壁纸</legend>
+        <div class="biz-form-2col">
+          <div class="form-item">
+            <div class="form-item-label">头像</div>
+            <div class="form-item-content uploader-row">
+              <label class="cover-uploader" style="width:100px;height:100px;border-radius:50%;">
+                <img v-if="form.avatar" :src="form.avatar" alt="">
+                <template v-else><i class="fa-solid fa-user"></i><span>[[ uploading === 'avatar' ? '上传中…' : '上传' ]]</span></template>
+                <input type="file" accept="image/*" @change="upload($event, 'avatar')">
+              </label>
+              <div style="flex:1"><div class="form-hint">方形图片。不传时显示名字第一个字</div><a href="javascript:;" v-if="form.avatar" @click="form.avatar = ''" style="font-size:12px;">清除</a></div>
+            </div>
+          </div>
+          <div class="form-item">
+            <div class="form-item-label">壁纸</div>
+            <div class="form-item-content">
+              <div class="form-hint" style="margin-bottom:6px;">没上传图片时使用内置壁纸：</div>
+              <div class="wp-pick">
+                <button type="button" :class="{on: form.wallpaper_preset !== 'paper'}" @click="form.wallpaper_preset = 'aurora'"><span class="wp-aurora"></span>极光（深色）</button>
+                <button type="button" :class="{on: form.wallpaper_preset === 'paper'}" @click="form.wallpaper_preset = 'paper'"><span class="wp-paper"></span>旧报纸（浅色）</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="biz-form-2col">
+          <div class="form-item" v-for="w in wallSlots" :key="w.key">
+            <div class="form-item-label"><i :class="w.icon"></i> [[ w.label ]]</div>
+            <div class="form-item-content uploader-row">
+              <label class="cover-uploader" :style="w.box">
+                <img v-if="form[w.key]" :src="form[w.key]" alt="">
+                <template v-else><i class="fa-solid fa-panorama"></i><span>[[ uploading === w.key ? '上传中…' : '上传' ]]</span></template>
+                <input type="file" accept="image/*" @change="upload($event, w.key)">
+              </label>
+              <div style="flex:1">
+                <div class="form-hint">[[ w.hint ]]</div>
+                <template v-if="form[w.key]">
+                  <label class="form-switch-wrap" style="margin-top:8px;">
+                    <input type="checkbox" :checked="form[w.light] == '1'" @change="form[w.light] = $event.target.checked ? '1' : '0'">
+                    <span class="switch-track"><span class="switch-thumb"></span></span>
+                    <span>这是浅色壁纸（文字改深色）</span>
+                  </label>
+                  <div><a href="javascript:;" @click="form[w.key] = ''" style="font-size:12px;">清除</a></div>
+                </template>
+              </div>
+            </div>
+          </div>
+        </div>
+      </fieldset>
+      {/if}
+
+      {if $section == 'apps'}
+      <fieldset class="biz-fieldset">
+        <legend><i class="fa-solid fa-icons"></i> 系统应用（名称和图标）</legend>
+        <div class="form-hint" style="margin-bottom:12px;">电脑和手机可以用不同的名称和图标，比如电脑上叫「访达」、手机上叫「文件」。图标建议 512×512 的 PNG，自带圆角和透明边距的会原样显示；手机图标不传就和电脑一样，名称留空用默认。</div>
+        <div class="si-list">
+          <div class="si-row si-head"><span>应用</span><span>电脑</span><span>手机</span></div>
+          <div class="si-row" v-for="(label, key) in sysIconNames" :key="key">
+            <b>[[ label ]]</b>
+            <div class="si-cell">
+              <template v-if="sysNames[key][0]">
+                <label class="si-box" title="点击上传电脑图标">
+                  <img v-if="sysIcons[key]" :src="sysIcons[key]" alt="">
+                  <span v-else class="si-def" v-html="defIcon(key)"></span>
+                  <input type="file" accept="image/png,image/webp,image/jpeg" @change="uploadIcon($event, key)">
+                </label>
+                <div class="si-side">
+                  <input class="form-input" v-model.trim="sysApp(key).name" maxlength="12" :placeholder="sysNames[key][0]">
+                  <a href="javascript:;" v-if="sysIcons[key]" @click="delete sysIcons[key]">恢复默认图标</a>
+                  <span v-else class="si-tip">[[ uploading === 'icon_' + key ? '上传中…' : '点图标上传' ]]</span>
+                </div>
+              </template>
+              <span v-else class="si-tip">电脑上没有这个应用</span>
+            </div>
+            <div class="si-cell">
+              <label class="si-box" title="点击上传手机图标">
+                <img v-if="sysApp(key).m_icon || sysIcons[key]" :src="sysApp(key).m_icon || sysIcons[key]" alt="">
+                <span v-else class="si-def" v-html="defIcon(key)"></span>
+                <input type="file" accept="image/png,image/webp,image/jpeg" @change="uploadIcon($event, key, true)">
+              </label>
+              <div class="si-side">
+                <input class="form-input" v-model.trim="sysApp(key).m_name" maxlength="12" :placeholder="sysNames[key][1]">
+                <a href="javascript:;" v-if="sysApp(key).m_icon" @click="sysApp(key).m_icon = ''">和电脑一样</a>
+                <span v-else class="si-tip">[[ uploading === 'micon_' + key ? '上传中…' : '点图标上传' ]]</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </fieldset>
+      {/if}
+
+      {if $section == 'look'}
+      <fieldset class="biz-fieldset">
+        <legend><i class="fa-solid fa-palette"></i> 窗口主题</legend>
+        <div class="form-hint" style="margin-bottom:10px;">文章窗口的配色（标题栏、侧栏、内容背景、文字、强调色），文章正文也跟着变。浏览器、软件下载保持 Safari 的灰色外观。</div>
+        <div class="wt-pick">
+          <button type="button" v-for="t in themes" :key="t.key" :class="{on: form.win_theme === t.key}" @click="pickTheme(t)">
+            <span class="wt-demo" :style="{background: t.c.bg, borderColor: t.c.bar}">
+              <i :style="{background: t.c.bar}"></i><em :style="{background: t.c.side}"></em>
+              <b :style="{color: t.c.ink}">Aa</b><u :style="{background: t.c.accent}"></u>
+            </span>
+            [[ t.name ]]
+          </button>
+          <button type="button" :class="{on: form.win_theme === 'custom'}" @click="form.win_theme = 'custom'">
+            <span class="wt-demo" :style="{background: colors.bg, borderColor: colors.bar}">
+              <i :style="{background: colors.bar}"></i><em :style="{background: colors.side}"></em>
+              <b :style="{color: colors.ink}">Aa</b><u :style="{background: colors.accent}"></u>
+            </span>
+            自定义
+          </button>
+        </div>
+        <div class="wt-colors" v-if="form.win_theme === 'custom'">
+          <label v-for="c in colorFields" :key="c.key">
+            <input type="color" v-model="colors[c.key]">
+            <span><b>[[ c.name ]]</b><input class="form-input" v-model.trim="colors[c.key]" maxlength="7"></span>
+          </label>
+        </div>
+      </fieldset>
+      {/if}
+
+      {if $section == 'lock'}
+      <fieldset class="biz-fieldset">
+        <legend><i class="fa-solid fa-lock"></i> 锁屏</legend>
+        <div style="display:flex;gap:28px;flex-wrap:wrap;margin-bottom:12px;">
+          <label class="form-switch-wrap">
+            <input type="checkbox" :checked="form.lock_enable != '0'" @change="form.lock_enable = $event.target.checked ? '1' : '0'">
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+            <span><i class="fa-solid fa-desktop"></i> 电脑端：[[ form.lock_enable != '0' ? '先显示锁屏' : '直接进入桌面' ]]</span>
+          </label>
+          <label class="form-switch-wrap">
+            <input type="checkbox" :checked="form.lock_enable_mobile == '1'" @change="form.lock_enable_mobile = $event.target.checked ? '1' : '0'">
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+            <span><i class="fa-solid fa-mobile-screen"></i> 手机端：[[ form.lock_enable_mobile == '1' ? '先显示锁屏' : '直接进入主屏' ]]</span>
+          </label>
+        </div>
+        <template v-if="form.lock_enable != '0' || form.lock_enable_mobile == '1'">
+          <div class="biz-form-2col">
+            <div class="form-item" v-for="w in lockSlots" :key="w.key">
+              <div class="form-item-label"><i :class="w.icon"></i> [[ w.label ]]</div>
+              <div class="form-item-content uploader-row">
+                <label class="cover-uploader" :style="w.box">
+                  <img v-if="form[w.key]" :src="form[w.key]" alt="">
+                  <template v-else><i class="fa-solid fa-panorama"></i><span>[[ uploading === w.key ? '上传中…' : '上传' ]]</span></template>
+                  <input type="file" accept="image/*" @change="upload($event, w.key)">
+                </label>
+                <div style="flex:1"><div class="form-hint">[[ w.hint ]]</div><a href="javascript:;" v-if="form[w.key]" @click="form[w.key] = ''" style="font-size:12px;">清除</a></div>
+              </div>
+            </div>
+            <div class="form-item">
+              <div class="form-item-label">壁纸暗度 [[ form.lock_mask ]]%</div>
+              <div class="form-item-content">
+                <input type="range" min="0" max="80" step="5" v-model="form.lock_mask" style="width:100%;">
+                <div class="form-hint">壁纸太亮看不清时钟，就调暗一点</div>
+              </div>
+            </div>
+            <div class="form-item">
+              <div class="form-item-label">时钟样式</div>
+              <div class="form-item-content">
+                <div class="seg">
+                  <button type="button" :class="{on: form.lock_clock === 'bold'}" @click="form.lock_clock = 'bold'">粗体</button>
+                  <button type="button" :class="{on: form.lock_clock === 'thin'}" @click="form.lock_clock = 'thin'">纤细</button>
+                  <button type="button" :class="{on: form.lock_clock === 'mono'}" @click="form.lock_clock = 'mono'">等宽数字</button>
+                </div>
+              </div>
+            </div>
+            <div class="form-item">
+              <div class="form-item-label">按钮文字</div>
+              <div class="form-item-content"><input class="form-input" v-model.trim="form.lock_button" maxlength="20" placeholder="进入冬青的小站"></div>
+            </div>
+          </div>
+          <div class="form-item">
+            <div class="form-item-label">签名</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="form.lock_sign" maxlength="60" placeholder="名字下面的一句话，可不填"></div>
+          </div>
+          <div class="lock-preview" :class="'lock-' + form.lock_clock" :style="lockPreviewStyle">
+            <span class="lp-mask" :style="{ opacity: form.lock_mask / 100 }"></span>
+            <span class="lp-time">17:20</span>
+            <span class="lp-name">[[ form.owner_name || '冬青' ]]</span>
+            <span class="lp-sign" v-if="form.lock_sign">[[ form.lock_sign ]]</span>
+            <span class="lp-btn">[[ form.lock_button || '进入' ]]</span>
+          </div>
+        </template>
+      </fieldset>
+      {/if}
+
+      {if $section == 'lock'}
+      <fieldset class="biz-fieldset">
+        <legend><i class="fa-solid fa-window-restore"></i> 进入桌面后自动打开</legend>
+        <div class="form-hint" style="margin-bottom:10px;">勾选的窗口按顺序依次打开（只对电脑版有效）。都不勾就一个也不弹。</div>
+        <div class="open-pick">
+          <label v-for="(name, key) in openOptions" :key="key" :class="{on: autoOpen.includes(key)}">
+            <input type="checkbox" :checked="autoOpen.includes(key)" @change="toggleOpen(key)">
+            <i class="fa-solid" :class="autoOpen.includes(key) ? 'fa-square-check' : 'fa-square'"></i> [[ name ]]
+            <b v-if="autoOpen.includes(key)">[[ autoOpen.indexOf(key) + 1 ]]</b>
+          </label>
+        </div>
+      </fieldset>
+      {/if}
+
+      {if $section == 'protect'}
+      <fieldset class="biz-fieldset">
+        <legend><i class="fa-solid fa-shield-halved"></i> 右键与防护</legend>
+        <div class="form-item">
+          <div class="form-item-label">右键</div>
+          <div class="form-item-content">
+            <div class="seg">
+              <button type="button" :class="{on: form.ctx_mode === 'custom'}" @click="form.ctx_mode = 'custom'">自定义菜单</button>
+              <button type="button" :class="{on: form.ctx_mode === 'off'}" @click="form.ctx_mode = 'off'">禁止右键</button>
+              <button type="button" :class="{on: form.ctx_mode === 'native'}" @click="form.ctx_mode = 'native'">浏览器默认</button>
+            </div>
+            <div class="form-hint">自定义菜单只在电脑版桌面生效；手机版选「自定义」或「禁止」都会屏蔽长按菜单。输入框里始终保留系统右键，方便复制粘贴。</div>
+          </div>
+        </div>
+        <div class="ctx-editor" v-if="form.ctx_mode === 'custom'">
+          <div class="ctx-row" v-for="(it, i) in ctxItems" :key="i">
+            <span class="ctx-no">[[ i + 1 ]]</span>
+            <biz-select v-model="it.type" :options="ctxTypes" style="width:130px"></biz-select>
+            <template v-if="it.type !== 'sep'">
+              <input class="form-input" v-model.trim="it.name" maxlength="20" placeholder="菜单名称" style="width:160px">
+              <biz-select v-if="it.type === 'open'" v-model="it.target" :options="windowOptions" placeholder="选择窗口" style="width:200px"></biz-select>
+              <input v-if="it.type === 'link'" class="form-input" v-model.trim="it.url" placeholder="https:// 或 /路径" style="flex:1">
+            </template>
+            <span v-else class="ctx-sep-line"></span>
+            <span class="ctx-ops">
+              <button type="button" title="上移" :disabled="i === 0" @click="moveCtx(i, -1)"><i class="fa-solid fa-arrow-up"></i></button>
+              <button type="button" title="下移" :disabled="i === ctxItems.length - 1" @click="moveCtx(i, 1)"><i class="fa-solid fa-arrow-down"></i></button>
+              <button type="button" title="删除" @click="ctxItems.splice(i, 1)"><i class="fa-solid fa-trash-can"></i></button>
+            </span>
+          </div>
+          <button type="button" class="btn-default" @click="ctxItems.push({ type: 'open', name: '', target: '', url: '' })" :disabled="ctxItems.length >= 20"><i class="fa-solid fa-plus"></i> 添加菜单项</button>
+        </div>
+        <label class="form-switch-wrap" style="margin-top:14px;">
+          <input type="checkbox" :checked="form.block_devtools == '1'" @change="form.block_devtools = $event.target.checked ? '1' : '0'">
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+          <span>禁止 F12、开发者工具快捷键、查看源代码</span>
+        </label>
+        <div class="form-hint">只能拦住快捷键，从浏览器菜单里仍然能打开开发者工具，挡普通访客够用。</div>
+      </fieldset>
+      {/if}
+
+      {if $section == 'basic'}
+      <fieldset class="biz-fieldset">
+        <legend><i class="fa-solid fa-terminal"></i> 终端「关于我」</legend>
+        <div class="form-item">
+          <div class="form-item-label">终端用户名</div>
+          <div class="form-item-content"><input class="form-input" v-model.trim="form.term_user" maxlength="20" placeholder="dongqing" style="max-width:240px"><div class="form-hint">显示为 dongqing@os，只能用英文、数字、下划线</div></div>
+        </div>
+        <div class="biz-form-2col">
+          <div class="form-item">
+            <div class="form-item-label">介绍（about 命令）</div>
+            <div class="form-item-content"><textarea class="form-input html-editor" style="min-height:140px" v-model="form.term_about"></textarea><div class="form-hint">一行一句；**文字** 会显示成高亮色；行首空格会保留，用来对齐</div></div>
+          </div>
+          <div class="form-item">
+            <div class="form-item-label">数字（stats 命令）</div>
+            <div class="form-item-content"><textarea class="form-input html-editor" style="min-height:140px" v-model="form.term_stats"></textarea><div class="form-hint">一行一条，前面会自动加 ✓</div></div>
+          </div>
+        </div>
+      </fieldset>
+      {/if}
+
+      {if $section == 'basic'}
+      <fieldset class="biz-fieldset">
+        <legend><i class="fa-solid fa-compass"></i> 其他</legend>
+        <div class="biz-form-2col">
+          <div class="form-item">
+            <div class="form-item-label">作品集大标题</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="form.works_headline" maxlength="100"><div class="form-hint">用 &lt;em&gt;文字&lt;/em&gt; 包起来的部分显示成红色</div></div>
+          </div>
+          <div class="form-item">
+            <div class="form-item-label">ICP 备案号</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="form.icp" maxlength="40" placeholder="如：浙ICP备xxxxxxxx号"><div class="form-hint">不填就不显示</div></div>
+          </div>
+        </div>
+      </fieldset>
+      {/if}
+
+      <div style="display:flex;gap:10px;">
+        <button class="btn-primary" :disabled="saving || !!uploading" @click="save"><i class="fa-solid fa-floppy-disk"></i> [[ saving ? '保存中…' : '保存配置' ]]</button>
+        <a class="btn-default" href="/" target="_blank"><i class="fa-solid fa-arrow-up-right-from-square"></i> 看前台</a>
+      </div>
+    </div>
+  </div>
+</div>
+{/block}
+
+{block name="js"}
+<script>
+window.SITE_CONFIG = {:json_encode($config, JSON_UNESCAPED_UNICODE + JSON_HEX_TAG + JSON_HEX_AMP)};
+window.OPEN_OPTIONS = {:json_encode($openOptions, JSON_UNESCAPED_UNICODE + JSON_HEX_TAG + JSON_HEX_AMP)};
+window.SYS_ICON_NAMES = {:json_encode($sysIcons, JSON_UNESCAPED_UNICODE + JSON_HEX_TAG + JSON_HEX_AMP)};
+window.SYS_NAMES = {:json_encode($sysNames, JSON_UNESCAPED_UNICODE + JSON_HEX_TAG + JSON_HEX_AMP)};
+</script>
+<script src="/static/js/os/icons.js?v=20261127c">
+</script>
+<script>
+_createAdminApp({
+  delimiters: ['[[', ']]'],
+  data() {
+    const form = { ...window.SITE_CONFIG };
+    form.lock_mask = form.lock_mask === '' ? 30 : Number(form.lock_mask);
+    form.lock_clock = form.lock_clock || 'bold';
+    form.win_theme = form.win_theme || 'white';
+    form.ctx_mode = form.ctx_mode || 'custom';
+    let ctxItems = [];
+    try { ctxItems = JSON.parse(form.ctx_items || '[]'); } catch (e) {}
+    ctxItems = ctxItems.map(it => ({ type: 'open', name: '', target: '', url: '', ...it }));
+    return {
+      form, saving: false, uploading: '', openOptions: window.OPEN_OPTIONS,
+      autoOpen: form.auto_open ? form.auto_open.split(',') : [],
+      ctxItems,
+      sysIconNames: window.SYS_ICON_NAMES,
+      sysNames: window.SYS_NAMES,
+      sysApps: (() => {
+        let v = {};
+        try { v = JSON.parse(form.sys_apps || '{}') || {}; } catch (e) {}
+        // 每个系统应用都先备好一行，模板里直接 v-model
+        const out = {};
+        Object.keys(window.SYS_ICON_NAMES).forEach(k => { out[k] = { name: '', m_name: '', m_icon: '', ...(Array.isArray(v) ? {} : v[k]) }; });
+        return out;
+      })(),
+      sysIcons: (() => { try { return JSON.parse(form.sys_icons || '{}') || {}; } catch (e) { return {}; } })(),
+      colors: (() => { try { return { bar: '#f6f6f6', side: '#f0f0f2', bg: '#ffffff', ink: '#1d1d1f', accent: '#0a66d8', ...JSON.parse(form.win_colors || '{}') }; } catch (e) { return { bar: '#f6f6f6', side: '#f0f0f2', bg: '#ffffff', ink: '#1d1d1f', accent: '#0a66d8' }; } })(),
+      colorFields: [{ key: 'bar', name: '标题栏' }, { key: 'side', name: '侧栏' }, { key: 'bg', name: '内容背景' }, { key: 'ink', name: '文字' }, { key: 'accent', name: '强调色' }],
+      // 和前台 mac.css 里 body.wt-xxx 的颜色一致
+      themes: [
+        { key: 'white', name: '白色', c: { bar: '#f6f6f6', side: '#f0f0f2', bg: '#ffffff', ink: '#1d1d1f', accent: '#0a66d8' } },
+        { key: 'gray', name: '浅灰', c: { bar: '#ecebe9', side: '#e7e6e4', bg: '#f6f6f5', ink: '#262626', accent: '#2f6df6' } },
+        { key: 'green', name: '冬青绿', c: { bar: '#edf3ee', side: '#e5eee7', bg: '#f8fbf8', ink: '#1f2d24', accent: '#1f8a5b' } },
+        { key: 'paper', name: '旧报纸', c: { bar: '#f6efe0', side: '#f3ead2', bg: '#fbf6e9', ink: '#2b2418', accent: '#b4532a' } },
+        { key: 'dark', name: '深色', c: { bar: '#2c2c2f', side: '#26262a', bg: '#1e1e21', ink: '#ececee', accent: '#5ea0ff' } }
+      ],
+      wallSlots: [
+        { key: 'wallpaper', light: 'wallpaper_light', label: '电脑壁纸', icon: 'fa-solid fa-desktop', box: 'width:192px;height:108px;', hint: '横图，建议 2560×1440，2MB 以内' },
+        { key: 'wallpaper_m', light: 'wallpaper_m_light', label: '手机壁纸', icon: 'fa-solid fa-mobile-screen', box: 'width:72px;height:128px;', hint: '竖图，建议 1290×2796，2MB 以内。不传就沿用电脑壁纸' }
+      ],
+      lockSlots: [
+        { key: 'lock_wallpaper', label: '电脑锁屏壁纸', icon: 'fa-solid fa-desktop', box: 'width:192px;height:108px;', hint: '不传就和电脑壁纸一样' },
+        { key: 'lock_wallpaper_m', label: '手机锁屏壁纸', icon: 'fa-solid fa-mobile-screen', box: 'width:72px;height:128px;', hint: '不传就用电脑锁屏壁纸，再没有就和手机壁纸一样' }
+      ],
+      ctxTypes: [
+        { value: 'open', label: '打开窗口' }, { value: 'link', label: '打开链接' }, { value: 'reload', label: '刷新桌面（不重新加载）' },
+        { value: 'fullscreen', label: '全屏切换' }, { value: 'sep', label: '— 分隔线 —' }
+      ],
+      windowOptions: Object.entries(window.OPEN_OPTIONS).map(([value, label]) => ({ value, label }))
+    };
+  },
+  computed: {
+    lockPreviewStyle() {
+      const bg = this.form.lock_wallpaper || this.form.wallpaper;
+      return bg ? { backgroundImage: 'url(' + bg + ')' } : {};
+    }
+  },
+  mounted() { document.getElementById('skeleton')?.remove(); },
+  methods: {
+    async upload(e, field) {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      this.uploading = field;
+      // 分享图保留 jpg / png，不转 webp（微信、QQ 分享卡片不认 webp）
+      const r = await BizHelper.upload('/admin/config/upload' + (field === 'share_image' ? '?keep=1' : ''), file);
+      this.uploading = '';
+      if (r.code !== 0) return BizHelper.toast(r.msg, 'error');
+      this.form[field] = r.data.url;
+    },
+    moveCtx(i, d) {
+      const a = this.ctxItems, t = a[i];
+      a.splice(i, 1);
+      a.splice(i + d, 0, t);
+    },
+    defIcon: (key) => DQIcons.html(key),
+    sysApp(key) { return this.sysApps[key]; },
+    async uploadIcon(e, key, mobile) {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      this.uploading = (mobile ? 'micon_' : 'icon_') + key;
+      const r = await BizHelper.upload('/admin/config/upload', file);
+      this.uploading = '';
+      if (r.code !== 0) return BizHelper.toast(r.msg, 'error');
+      if (mobile) this.sysApps[key].m_icon = r.data.url;
+      else this.sysIcons[key] = r.data.url;
+    },
+    /** 点内置主题；同时把它的颜色带进「自定义」，方便在它基础上微调 */
+    pickTheme(t) {
+      this.form.win_theme = t.key;
+      this.colors = { ...t.c };
+    },
+    toggleOpen(key) {
+      const i = this.autoOpen.indexOf(key);
+      i >= 0 ? this.autoOpen.splice(i, 1) : this.autoOpen.push(key);
+    },
+    async save() {
+      this.form.auto_open = this.autoOpen.join(',');
+      this.form.ctx_items = JSON.stringify(this.ctxItems);
+      if (Object.values(this.colors).some(c => !/^#[0-9a-f]{6}$/i.test(c))) return BizHelper.toast('自定义颜色格式不对，应是 #RRGGBB', 'warning');
+      this.form.win_colors = JSON.stringify(this.colors);
+      this.form.sys_icons = JSON.stringify(this.sysIcons);
+      this.form.sys_apps = JSON.stringify(this.sysApps);
+      if (!this.form.site_name) return BizHelper.toast('请填写站点名称', 'warning');
+      this.saving = true;
+      const r = await BizHelper.request('/admin/config/site', this.form);
+      this.saving = false;
+      if (r.code !== 0) return BizHelper.toast(r.msg, 'error');
+      BizHelper.toast('已保存');
+    }
+  }
+}).mount('#app');
+</script>
+{/block}

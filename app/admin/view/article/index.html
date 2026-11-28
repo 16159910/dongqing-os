@@ -1,0 +1,236 @@
+{extend name="layout/base" /}
+
+{block name="css"}
+<link rel="stylesheet" href="/static/css/admin-content.css?v=20261125">
+<style>
+/* 预览放在独立的 iframe 里，用前台文章样式，和后台样式互不影响 */
+.md-preview { width: 100%; height: 520px; border: 1px solid var(--border); border-radius: 10px; background: #f6efde; }
+.md-editor { min-height: 520px; font-size: 14px; line-height: 1.8; }
+.md-tools { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; align-items: center; }
+.md-tools button, .md-tools label { border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 4px 10px; font-size: 12px; color: var(--text-muted); cursor: pointer; }
+.md-tools button.on { border-color: var(--primary); color: var(--primary); }
+.md-tools input[type=file] { display: none; }
+.md-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.md-cols.single { grid-template-columns: 1fr; }
+.tag-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; font-size: 12px; color: var(--text-muted); align-items: center; }
+.tag-pick button { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 2px 10px; font-size: 12px; color: var(--text-muted); }
+.tag-pick button.active { border-color: var(--primary); color: var(--primary); }
+.art-url { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--text-muted); }
+</style>
+{/block}
+
+{block name="content"}
+<div id="skeleton"><div class="sk-card"><div class="skeleton sk-line" style="width:40%"></div><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div></div></div>
+
+<div id="app" v-cloak>
+  <div class="admin-card">
+    <div class="biz-toolbar">
+      <input class="search-input" type="search" autocomplete="off" v-model="keyword" placeholder="搜索文章标题" @keyup.enter="load">
+      <button class="btn-default" @click="load"><i class="fa-solid fa-magnifying-glass"></i> 搜索</button>
+      <span style="color:var(--text-muted);font-size:12px;">每篇文章一个独立网址，桌面「文章」应用里也能看</span>
+      <div class="spacer"></div>
+      <a class="btn-default" href="/article" target="_blank"><i class="fa-solid fa-arrow-up-right-from-square"></i> 文章列表页</a>
+      <button class="btn-primary" @click="openArticle(null)"><i class="fa-solid fa-pen-to-square"></i> 写文章</button>
+    </div>
+    <div style="padding:0 20px 20px;">
+      <div v-if="loading" class="biz-loading"></div>
+      <template v-else>
+        <table class="biz-table" v-if="list.length">
+          <thead>
+            <tr>
+              <th style="width:120px">封面</th>
+              <th>标题 / 网址</th>
+              <th style="width:160px">发布时间</th>
+              <th style="width:80px">阅读</th>
+              <th style="width:80px">状态</th>
+              <th style="width:170px">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in list" :key="item.id">
+              <td><img v-if="item.cover" class="cell-thumb" :src="item.cover" alt=""><span v-else class="cell-thumb-ph"><i class="fa-regular fa-image"></i></span></td>
+              <td>
+                <div style="font-weight:600">[[ item.title ]]</div>
+                <a class="art-url" :href="urlOf(item)" target="_blank">[[ urlOf(item) ]]</a>
+              </td>
+              <td style="font-size:12px;color:var(--text-muted);">[[ item.publish_time ]]<div v-if="isFuture(item)" style="color:var(--warning)">定时发布</div></td>
+              <td>[[ item.views ]]<div class="cell-sub" v-if="item.to_doc == 1"><i class="fa-solid fa-folder"></i> 访达[[ item.doc_tag ? '·' + item.doc_tag : '' ]]</div></td>
+              <td><span :class="item.status == 1 ? 'badge badge-success' : 'badge badge-default'" style="cursor:pointer" title="点击切换" @click="toggleArticle(item)">[[ item.status == 1 ? '发布' : '草稿' ]]</span></td>
+              <td style="white-space:nowrap">
+                <button class="biz-btn biz-btn-edit" @click="openArticle(item)"><i class="fa-solid fa-pen-to-square"></i> 编辑</button>
+                <button class="biz-btn biz-btn-del" @click="del(item)"><i class="fa-solid fa-trash-can"></i> 删除</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div v-else class="biz-empty"><i class="fa-solid fa-newspaper"></i><p>[[ keyword ? '没有符合条件的文章' : '还没有文章，点右上角「写文章」' ]]</p></div>
+      </template>
+    </div>
+  </div>
+
+  <div class="modal-mask" v-if="modal.show">
+    <div class="modal-box" style="width:1180px">
+      <div class="modal-header">
+        <h4>[[ modal.form.id ? '编辑文章' : '写文章' ]]</h4>
+        <button class="modal-close" @click="modal.show=false"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-item">
+          <div class="form-item-label required">标题</div>
+          <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.title" maxlength="150" placeholder="文章标题" style="font-size:16px;font-weight:600;"></div>
+        </div>
+
+        <div class="form-item">
+          <div class="md-tools">
+            <button type="button" :class="{on: view === 'split'}" @click="view = 'split'"><i class="fa-solid fa-table-columns"></i> 边写边看</button>
+            <button type="button" :class="{on: view === 'edit'}" @click="view = 'edit'"><i class="fa-solid fa-pen"></i> 只写</button>
+            <button type="button" :class="{on: view === 'preview'}" @click="view = 'preview'"><i class="fa-solid fa-eye"></i> 只看</button>
+            <span style="flex:1"></span>
+            <button type="button" @click="wrap('## ', '', '小标题', true)">H2</button>
+            <button type="button" @click="wrap('**', '**', '加粗文字')"><i class="fa-solid fa-bold"></i></button>
+            <button type="button" @click="wrap('[', '](https://)', '链接文字')"><i class="fa-solid fa-link"></i></button>
+            <button type="button" @click="wrap('> ', '', '引用', true)"><i class="fa-solid fa-quote-left"></i></button>
+            <button type="button" @click="wrap('- ', '', '列表项', true)"><i class="fa-solid fa-list-ul"></i></button>
+            <button type="button" @click="wrap('```\n', '\n```', '代码', true)"><i class="fa-solid fa-code"></i></button>
+            <label><i class="fa-solid fa-image"></i> [[ modal.uploading === 'content' ? '上传中…' : '插图' ]]<input type="file" accept="image/*" @change="insertImage"></label>
+          </div>
+          <div class="md-cols" :class="{single: view !== 'split'}">
+            <textarea v-show="view !== 'preview'" ref="editor" class="form-input md-editor" v-model="modal.form.content" @input="schedulePreview" placeholder="用 Markdown 写正文：## 小标题、**加粗**、[链接](https://...)、> 引用、- 列表、```代码```"></textarea>
+            <iframe v-show="view !== 'edit'" class="md-preview" :srcdoc="previewDoc"></iframe>
+          </div>
+        </div>
+
+        <div class="biz-form-2col">
+          <div class="form-item">
+            <div class="form-item-label">短网址</div>
+            <div class="form-item-content">
+              <input class="form-input" v-model.trim="modal.form.slug" maxlength="80" placeholder="如 my-first-post，不填就用数字 ID">
+              <div class="form-hint">网址会是 /article/[[ modal.form.slug || (modal.form.id || 'ID') ]]，用英文单词对搜索引擎更友好</div>
+            </div>
+          </div>
+          <div class="form-item">
+            <div class="form-item-label">发布时间 / 状态</div>
+            <div class="form-item-content" style="display:flex;align-items:center;gap:14px;">
+              <input class="form-input" v-model.trim="modal.form.publish_time" placeholder="不填就是现在" style="max-width:200px">
+              <label class="form-switch-wrap">
+                <input type="checkbox" :checked="modal.form.status == 1" @change="modal.form.status = $event.target.checked ? 1 : 0">
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+                <span>[[ modal.form.status == 1 ? '发布' : '草稿' ]]</span>
+              </label>
+            </div>
+            <div class="form-hint">填将来的时间就是定时发布，到点自动出现</div>
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-label">同步到访达</div>
+          <div class="form-item-content">
+            <label class="form-switch-wrap">
+              <input type="checkbox" :checked="modal.form.to_doc == 1" @change="modal.form.to_doc = $event.target.checked ? 1 : 0">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+              <span>[[ modal.form.to_doc == 1 ? '同时出现在桌面「访达 · 文档」里' : '只在文章里' ]]</span>
+            </label>
+            <div v-if="modal.form.to_doc == 1" style="margin-top:10px;">
+              <input class="form-input" v-model.trim="modal.form.doc_tag" maxlength="20" placeholder="放进访达的哪个标签，如：笔记、教程（不填归到「其他」）" style="max-width:420px">
+              <div class="tag-pick" v-if="docTags.length"><span>点选已有：</span><button type="button" v-for="t in docTags" :key="t" :class="{active: modal.form.doc_tag === t}" @click="modal.form.doc_tag = t">[[ t ]]</button></div>
+            </div>
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-label">摘要</div>
+          <div class="form-item-content"><textarea class="form-input" rows="2" v-model.trim="modal.form.summary" maxlength="300" placeholder="一两句话概括，显示在列表里，也是搜索结果和分享卡片的描述；不填自动截取正文开头"></textarea></div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-label">封面</div>
+          <div class="form-item-content uploader-row">
+            <label class="cover-uploader" style="width:192px;height:108px;">
+              <img v-if="modal.form.cover" :src="modal.form.cover" alt="">
+              <template v-else><i class="fa-solid fa-cloud-arrow-up"></i><span>[[ modal.uploading === 'cover' ? '上传中…' : '点击上传' ]]</span></template>
+              <input type="file" accept="image/*" @change="upload($event, 'cover')">
+            </label>
+            <div style="flex:1">
+              <div class="form-hint">16:9 横图，也是分享卡片的图片；不传就用网站默认分享图</div>
+              <a href="javascript:;" v-if="modal.form.cover" @click="modal.form.cover = ''" style="font-size:12px;">清除</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <a v-if="modal.form.id" class="btn-default" :href="urlOf(modal.form)" target="_blank" style="margin-right:auto;"><i class="fa-solid fa-arrow-up-right-from-square"></i> 看前台</a>
+        <button class="btn-default" @click="modal.show=false">取消</button>
+        <button class="btn-primary" :disabled="modal.saving || !!modal.uploading" @click="save">[[ modal.saving ? '保存中…' : '保存' ]]</button>
+      </div>
+    </div>
+  </div>
+</div>
+{/block}
+
+{block name="js"}
+<script>
+window.DOC_TAGS = {:json_encode($docTags, JSON_UNESCAPED_UNICODE + JSON_HEX_TAG + JSON_HEX_AMP)};
+</script>
+<script src="/static/js/admin-content.js?v=20261125"></script>
+<script>
+ContentPage({
+  base: '/admin/article', label: 'title',
+  defaults: { title: '', slug: '', summary: '', cover: '', content: '', publish_time: '' },
+  extra: {
+    data: () => ({ view: 'split', previewHtml: '', timer: null, docTags: window.DOC_TAGS }),
+    computed: {
+      previewDoc() {
+        return '<!DOCTYPE html><html><head><meta charset="utf-8"><base target="_blank"><link rel="stylesheet" href="/static/css/home/article.css?v=20261125"></head>' +
+          '<body class="ar-page ar-scope"><div class="ar-wrap"><div class="ar-body" style="margin-top:18px">' + this.previewHtml + '</div></div></body></html>';
+      }
+    },
+    methods: {
+      urlOf: (a) => '/article/' + (a.slug || a.id),
+      isFuture: (a) => a.publish_time && new Date(a.publish_time.replace(/-/g, '/')) > new Date(),
+      /** 列表里没有正文，编辑前先取 */
+      async openArticle(item) {
+        if (!item) {
+          this.modal = { show: true, saving: false, uploading: '', form: { id: 0, title: '', slug: '', summary: '', cover: '', content: '', publish_time: '', status: 1, to_doc: 0, doc_tag: '' } };
+          this.previewHtml = '';
+          return;
+        }
+        const r = await BizHelper.get('/admin/article/detail?id=' + item.id);
+        if (r.code !== 0) return BizHelper.toast(r.msg, 'error');
+        this.modal = { show: true, saving: false, uploading: '', form: r.data };
+        this.renderPreview();
+      },
+      /** 列表里切换发布 / 草稿也要带正文 */
+      async toggleArticle(item) {
+        const r = await BizHelper.get('/admin/article/detail?id=' + item.id);
+        if (r.code !== 0) return BizHelper.toast(r.msg, 'error');
+        this.toggle(r.data);
+      },
+      schedulePreview() {
+        clearTimeout(this.timer);
+        this.timer = setTimeout(this.renderPreview, 400);
+      },
+      async renderPreview() {
+        const r = await BizHelper.request('/admin/article/preview', { content: this.modal.form.content || '' });
+        if (r.code === 0) this.previewHtml = r.data.html;
+      },
+      /** 在光标处包一段文字；block=true 时单独起一行 */
+      wrap(before, after, sample, block) {
+        const el = this.$refs.editor, f = this.modal.form, v = f.content || '';
+        const s = el.selectionStart, e = el.selectionEnd, text = v.slice(s, e) || sample;
+        const pre = block && s > 0 && v[s - 1] !== '\n' ? '\n' : '';
+        f.content = v.slice(0, s) + pre + before + text + after + v.slice(e);
+        const start = s + pre.length + before.length;
+        this.$nextTick(() => { el.focus(); el.setSelectionRange(start, start + text.length); this.schedulePreview(); });
+      },
+      async insertImage(e) {
+        const file = e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+        this.modal.uploading = 'content';
+        const r = await BizHelper.upload('/admin/article/upload', file);
+        this.modal.uploading = '';
+        if (r.code !== 0) return BizHelper.toast(r.msg, 'error');
+        this.wrap('![', '](' + r.data.url + ')', '图片说明', true);
+      }
+    }
+  }
+}).mount('#app');
+</script>
+{/block}

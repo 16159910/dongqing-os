@@ -1,0 +1,43 @@
+<article class="sw-detail nv-detail">
+  <header class="nv-hero">
+    {if $s.icon}<img class="nv-icon" src="{$s.icon}" alt="{$s.name}">{else}<span class="nv-icon nv-icon-ph ph-{$s.id % 8}">{:mb_substr($s.name, 0, 1)}</span>{/if}
+    <div class="nv-hero-txt">
+      {if $s.plats}<span class="nv-cat-tag">{:implode(' · ', $s.plats)}</span>{/if}
+      <h1>{$s.name}</h1>
+      {if $s.summary}<p class="nv-lead">{$s.summary}</p>{/if}
+    </div>
+    <div class="nv-actions sw-acts">
+      {foreach $s.files as $k => $f}
+      <a class="nv-visit{$k ? ' nv-visit-alt' : ''}" href="{$s.url}/download/{$k}" {if $f.type == 'link'}target="_blank" rel="nofollow noopener"{else}download{/if}><i class="fa-solid {$f.type == 'link' ? 'fa-cloud-arrow-down' : 'fa-download'}"></i>{$f.label}</a>
+      {/foreach}
+      {if !$s.files && $s.source_url}<a class="nv-visit" href="{$s.source_url}" target="_blank" rel="nofollow noopener"><i class="fa-brands fa-github"></i>开源地址</a>{/if}
+    </div>
+  </header>
+  <div class="nv-layout">
+    <aside class="nv-side">
+      {if $s.files || $s.source_url}
+      <div class="sw-dl-card">
+        <p class="sw-dl-title">下载方式</p>
+        {foreach $s.files as $k => $f}
+        <a class="sw-dl-item" href="{$s.url}/download/{$k}" {if $f.type == 'link'}target="_blank" rel="nofollow noopener"{else}download{/if}>
+          <i class="fa-solid {$f.type == 'link' ? 'fa-cloud-arrow-down' : 'fa-download'}"></i>
+          <span><b>{$f.label}</b>{if $f.size}<small>{:round($f.size / 1048576, 1)} MB</small>{elseif $f.type == 'link'}<small>外部链接</small>{/if}</span>
+          {if $f.code}<em>提取码 {$f.code}</em>{/if}
+        </a>
+        {/foreach}
+        {if $s.source_url}<a class="sw-dl-item sw-dl-src" href="{$s.source_url}" target="_blank" rel="nofollow noopener"><i class="fa-brands fa-github"></i><span><b>开源地址</b><small>查看源代码</small></span></a>{/if}
+      </div>
+      {/if}
+      <dl class="nv-facts">
+        {if $s.version}<div><dt>版本</dt><dd>v{$s.version}</dd></div>{/if}
+        {if $s.plats}<div><dt>平台</dt><dd class="wrap">{:implode(' / ', $s.plats)}</dd></div>{/if}
+        <div><dt>下载</dt><dd>{$s.downloads} 次</dd></div>
+        <div><dt>更新</dt><dd>{:date('Y 年 n 月 j 日', strtotime($s.update_time ?: $s.create_time))}</dd></div>
+      </dl>
+    </aside>
+    <section class="nv-main">
+      <h2 class="nv-sec">介绍</h2>
+      {if $s.html}<div class="ar-body nv-body">{$s.html|raw}</div>{else}<p class="nv-body nv-none">{$s.summary ?: '暂时还没有详细介绍。'}</p>{/if}
+    </section>
+  </div>
+</article>

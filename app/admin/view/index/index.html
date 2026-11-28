@@ -1,0 +1,44 @@
+{extend name="layout/base" /}
+
+{block name="css"}
+<style>
+.dash-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.dash-stat { background: #fff; border-radius: var(--radius); padding: 18px 20px; display: flex; align-items: center; gap: 14px; color: var(--text); box-shadow: var(--shadow); }
+.dash-stat:hover { box-shadow: 0 6px 20px rgba(45, 80, 155, .1); }
+.dash-stat i { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 18px; background: var(--primary-light); color: var(--primary); }
+.dash-stat b { display: block; font-size: 24px; min-width: 3ch; }
+.dash-stat span { font-size: 12px; color: var(--text-muted); }
+.dash-log td { font-size: 13px; }
+</style>
+{/block}
+
+{block name="content"}
+<div class="dash-stats">
+  <a class="dash-stat" href="/admin/article"><i class="fa-solid fa-newspaper"></i><div><b>{$stats.article}</b><span>文章</span></div></a>
+  <a class="dash-stat" href="/admin/software"><i class="fa-solid fa-download"></i><div><b>{$stats.software}</b><span>软件</span></div></a>
+  <a class="dash-stat" href="/admin/nav"><i class="fa-solid fa-compass"></i><div><b>{$stats.nav}</b><span>收藏网址</span></div></a>
+  <a class="dash-stat" href="/admin/app"><i class="fa-solid fa-table-cells-large"></i><div><b>{$stats.app}</b><span>桌面应用</span></div></a>
+  <a class="dash-stat" href="/admin/video"><i class="fa-solid fa-film"></i><div><b>{$stats.video}</b><span>桌面视频</span></div></a>
+  <a class="dash-stat" href="/admin/doc"><i class="fa-solid fa-folder-open"></i><div><b>{$stats.doc}</b><span>访达文档</span></div></a>
+  <a class="dash-stat" href="/admin/work"><i class="fa-solid fa-compass"></i><div><b>{$stats.work}</b><span>作品案例</span></div></a>
+  <a class="dash-stat" href="/admin/link"><i class="fa-solid fa-link"></i><div><b>{$stats.link}</b><span>Dock 链接</span></div></a>
+</div>
+
+<div class="admin-card">
+  <div class="admin-card-header"><h3><i class="fa-solid fa-clock-rotate-left"></i> 最近操作</h3></div>
+  <div class="admin-card-body" style="padding:0 20px 20px;">
+    {if $logs}
+    <table class="biz-table dash-log">
+      <thead><tr><th style="width:170px">时间</th><th style="width:120px">模块</th><th style="width:80px">操作</th><th>内容</th><th style="width:130px">IP</th></tr></thead>
+      <tbody>
+        {foreach $logs as $log}
+        <tr><td>{$log.create_time}</td><td>{$log.module}</td><td>{$log.action}</td><td>{$log.description}</td><td>{$log.ip}</td></tr>
+        {/foreach}
+      </tbody>
+    </table>
+    {else}
+    <div class="biz-empty"><i class="fa-solid fa-clock-rotate-left"></i><p>还没有操作记录</p></div>
+    {/if}
+  </div>
+</div>
+{/block}

@@ -1,0 +1,20 @@
+{extend name="public/page" /}
+{block name="main"}
+<div class="ar-list-page">
+  <h1 class="ar-list-title">DQ Store</h1>
+  <p class="ar-list-sub">软件下载 · 共 {:count($list)} 个</p>
+  {if $list}
+  <ul class="ar-list">
+    {foreach $list as $item}
+    <li><a class="ar-item" href="{$item.url}">
+      {if $item.icon}<img class="sw-icon sw-icon-sm" src="{$item.icon}" alt="" loading="lazy">{else}<span class="sw-icon sw-icon-sm sw-icon-ph ph-{$item.id % 8}">{:mb_substr($item.name, 0, 1)}</span>{/if}
+      <div class="ar-item-text">
+        <h2>{$item.name}{if $item.version} <small class="sw-ver">v{$item.version}</small>{/if}</h2>
+        {if $item.summary}<p>{$item.summary}</p>{/if}
+      </div>
+    </a></li>
+    {/foreach}
+  </ul>
+  {else}<p class="ar-empty">还没有软件，敬请期待。</p>{/if}
+</div>
+{/block}

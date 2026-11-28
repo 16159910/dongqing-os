@@ -1,0 +1,265 @@
+{extend name="layout/base" /}
+
+{block name="css"}
+<link rel="stylesheet" href="/static/css/admin-content.css?v=20261127">
+<style>
+.plat-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.plat-pick label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 10px; background: var(--bg); font-size: 13px; cursor: pointer; }
+.plat-pick label.on { background: var(--primary-light); color: var(--primary); }
+.plat-pick input { display: none; }
+.dl-row { display: grid; grid-template-columns: 160px 196px 1fr 34px; gap: 8px; align-items: start; padding: 10px; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 8px; }
+.dl-file { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-muted); min-height: 38px; }
+.dl-file label { cursor: pointer; color: var(--primary); white-space: nowrap; }
+.dl-file input[type=file] { display: none; }
+.dl-progress { flex: 1; height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+.dl-progress span { display: block; height: 100%; background: var(--primary); }
+.dl-row .seg { flex-wrap: nowrap; white-space: nowrap; }
+.dl-del { border: 0; background: var(--bg); color: var(--text-muted); width: 34px; height: 38px; border-radius: 8px; }
+.dl-del:hover { color: var(--danger); }
+.sw-icon { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; display: block; background: var(--bg); }
+.md-preview { width: 100%; height: 320px; border: 1px solid var(--border); border-radius: 10px; background: #f6efde; }
+</style>
+{/block}
+
+{block name="content"}
+<div id="skeleton"><div class="sk-card"><div class="skeleton sk-line" style="width:40%"></div><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div></div></div>
+
+<div id="app" v-cloak>
+  <div class="admin-card">
+    <div class="biz-toolbar">
+      <input class="search-input" type="search" autocomplete="off" v-model="keyword" placeholder="搜索软件" @keyup.enter="load">
+      <button class="btn-default" @click="load"><i class="fa-solid fa-magnifying-glass"></i> 搜索</button>
+      <span style="color:var(--text-muted);font-size:12px;">每个软件一个介绍页 /software/短网址，桌面「软件」应用里也能看</span>
+      <div class="spacer"></div>
+      <button class="btn-primary" @click="openSoft(null)"><i class="fa-solid fa-plus"></i> 发布软件</button>
+    </div>
+    <div style="padding:0 20px 20px;">
+      <div v-if="loading" class="biz-loading"></div>
+      <template v-else>
+        <table class="biz-table" v-if="list.length">
+          <thead>
+            <tr><th style="width:70px">排序</th><th style="width:70px">图标</th><th>名称 / 网址</th><th style="width:180px">平台</th><th style="width:90px">下载</th><th style="width:80px">状态</th><th style="width:170px">操作</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in list" :key="item.id">
+              <td>[[ item.sort ]]</td>
+              <td><img v-if="item.icon" class="sw-icon" :src="item.icon" alt=""><span v-else class="sw-icon" style="display:grid;place-items:center;color:var(--text-muted)"><i class="fa-solid fa-cube"></i></span></td>
+              <td>
+                <div style="font-weight:600">[[ item.name ]] <span style="font-weight:400;font-size:12px;color:var(--text-muted)" v-if="item.version">v[[ item.version ]]</span></div>
+                <a class="cell-sub" :href="'/software/' + (item.slug || item.id)" target="_blank">/software/[[ item.slug || item.id ]]</a>
+              </td>
+              <td><span class="badge badge-primary" v-for="p in splitPlat(item.platforms)" :key="p" style="margin:0 4px 4px 0">[[ platforms[p] ]]</span></td>
+              <td>[[ item.downloads ]]</td>
+              <td><span :class="item.status == 1 ? 'badge badge-success' : 'badge badge-default'" style="cursor:pointer" @click="toggleSoft(item)">[[ item.status == 1 ? '显示' : '隐藏' ]]</span></td>
+              <td style="white-space:nowrap">
+                <button class="biz-btn biz-btn-edit" @click="openSoft(item)"><i class="fa-solid fa-pen-to-square"></i> 编辑</button>
+                <button class="biz-btn biz-btn-del" @click="del(item)"><i class="fa-solid fa-trash-can"></i> 删除</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div v-else class="biz-empty"><i class="fa-solid fa-download"></i><p>[[ keyword ? '没有符合条件的软件' : '还没有软件，点右上角「发布软件」' ]]</p></div>
+      </template>
+    </div>
+  </div>
+
+  <div class="modal-mask" v-if="modal.show">
+    <div class="modal-box" style="width:900px">
+      <div class="modal-header">
+        <h4>[[ modal.form.id ? '编辑软件' : '发布软件' ]]</h4>
+        <button class="modal-close" @click="modal.show=false"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="biz-form-2col">
+          <div class="form-item">
+            <div class="form-item-label required">名称</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.name" maxlength="60"></div>
+          </div>
+          <div class="form-item">
+            <div class="form-item-label">版本号</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.version" maxlength="30" placeholder="如 1.2.0"></div>
+          </div>
+          <div class="form-item">
+            <div class="form-item-label">短网址</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.slug" maxlength="80" placeholder="如 my-tool，不填用数字 ID"></div>
+          </div>
+          <div class="form-item">
+            <div class="form-item-label">开源地址</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.source_url" maxlength="500" placeholder="如 https://github.com/xxx/xxx，没开源可不填"></div>
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-label">平台</div>
+          <div class="form-item-content plat-pick">
+            <label v-for="(name, key) in platforms" :key="key" :class="{on: hasPlat(key)}"><input type="checkbox" :checked="hasPlat(key)" @change="togglePlat(key)">[[ name ]]</label>
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-label">一句话介绍</div>
+          <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.summary" maxlength="300" placeholder="显示在列表里，也是搜索结果和分享卡片的描述"></div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-label">图标</div>
+          <div class="form-item-content uploader-row">
+            <label class="cover-uploader" style="width:80px;height:80px;border-radius:18px;">
+              <img v-if="modal.form.icon" :src="modal.form.icon" alt="">
+              <template v-else><i class="fa-solid fa-cube"></i><span>[[ modal.uploading === 'icon' ? '上传中' : '上传' ]]</span></template>
+              <input type="file" accept="image/*" @change="upload($event, 'icon')">
+            </label>
+            <div style="flex:1"><div class="form-hint">方形图片，建议 256×256</div><a href="javascript:;" v-if="modal.form.icon" @click="modal.form.icon = ''" style="font-size:12px;">清除</a></div>
+          </div>
+        </div>
+
+        <fieldset class="biz-fieldset">
+          <legend><i class="fa-solid fa-download"></i> 下载方式</legend>
+          <div class="form-hint" style="margin-bottom:10px;">可以上传安装包（dmg / pkg / exe / msi / zip / apk 等，单个不超过 [[ maxMb ]]MB），也可以填网盘链接和提取码。可以加多个，比如 macOS、Windows 各一个。</div>
+          <div class="dl-row" v-for="(f, i) in modal.form.files" :key="i">
+            <input class="form-input" v-model.trim="f.label" maxlength="40" placeholder="名称，如 macOS 版">
+            <div class="seg">
+              <button type="button" :class="{on: f.type === 'file'}" @click="f.type = 'file'; f.url = ''">安装包</button>
+              <button type="button" :class="{on: f.type === 'link'}" @click="f.type = 'link'; f.url = ''">网盘/链接</button>
+            </div>
+            <div v-if="f.type === 'file'" class="dl-file">
+              <template v-if="f.progress != null"><span class="dl-progress"><span :style="{width: f.progress + '%'}"></span></span><span>[[ f.progress ]]%</span></template>
+              <template v-else-if="f.url"><i class="fa-solid fa-circle-check" style="color:var(--success)"></i><span style="word-break:break-all">[[ f.url.split('/').pop() ]] · [[ BizHelper.formatSize(f.size) ]]</span></template>
+              <label><i class="fa-solid fa-upload"></i> [[ f.url ? '重新上传' : '选择安装包' ]]<input type="file" @change="uploadPkg($event, f)"></label>
+            </div>
+            <div v-else style="display:flex;gap:8px;">
+              <input class="form-input" v-model.trim="f.url" placeholder="https://pan.baidu.com/..." style="flex:1">
+              <input class="form-input" v-model.trim="f.code" maxlength="20" placeholder="提取码" style="width:90px">
+            </div>
+            <button type="button" class="dl-del" title="删除" @click="modal.form.files.splice(i, 1)"><i class="fa-solid fa-trash-can"></i></button>
+          </div>
+          <button type="button" class="btn-default" @click="modal.form.files.push({ label: '', type: 'file', url: '', size: 0, code: '' })" :disabled="modal.form.files.length >= 10"><i class="fa-solid fa-plus"></i> 添加下载方式</button>
+        </fieldset>
+
+        <div class="form-item">
+          <div class="form-item-label">详细介绍 <span style="font-weight:400;color:var(--text-muted);font-size:12px;">（Markdown，介绍功能、截图、更新记录）</span></div>
+          <div class="html-tabs">
+            <button type="button" :class="{on: !preview}" @click="preview = false"><i class="fa-solid fa-pen"></i> 编辑</button>
+            <button type="button" :class="{on: preview}" @click="showPreview"><i class="fa-solid fa-eye"></i> 预览</button>
+            <label class="html-tabs" style="margin:0 0 0 auto;cursor:pointer;color:var(--primary);font-size:12px;align-items:center;">
+              <i class="fa-solid fa-image"></i>&nbsp;[[ modal.uploading === 'content' ? '上传中…' : '插图' ]]<input type="file" accept="image/*" style="display:none" @change="insertImage">
+            </label>
+          </div>
+          <textarea v-show="!preview" ref="editor" class="form-input" rows="10" v-model="modal.form.content" placeholder="## 主要功能&#10;- ...&#10;&#10;## 更新记录&#10;- 1.0.0 首次发布"></textarea>
+          <iframe v-if="preview" class="md-preview" :srcdoc="previewDoc"></iframe>
+        </div>
+
+        <div class="biz-form-2col">
+          <div class="form-item">
+            <div class="form-item-label">排序 / 状态</div>
+            <div class="form-item-content" style="display:flex;align-items:center;gap:16px;">
+              <div class="biz-spinner">
+                <button class="biz-spinner-btn" @click="modal.form.sort > 0 ? modal.form.sort-- : null">−</button>
+                <input type="number" class="biz-spinner-input" v-model.number="modal.form.sort" min="0">
+                <button class="biz-spinner-btn" @click="modal.form.sort++">+</button>
+              </div>
+              <label class="form-switch-wrap">
+                <input type="checkbox" :checked="modal.form.status == 1" @change="modal.form.status = $event.target.checked ? 1 : 0">
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+                <span>[[ modal.form.status == 1 ? '显示' : '隐藏' ]]</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-default" @click="modal.show=false">取消</button>
+        <button class="btn-primary" :disabled="modal.saving || !!modal.uploading || uploadingPkg" @click="save">[[ modal.saving ? '保存中…' : '保存' ]]</button>
+      </div>
+    </div>
+  </div>
+</div>
+{/block}
+
+{block name="js"}
+<script>
+window.PLATFORMS = {:json_encode($platforms, JSON_UNESCAPED_UNICODE + JSON_HEX_TAG + JSON_HEX_AMP)};
+window.MAX_MB = {$maxMb};
+</script>
+<script src="/static/js/admin-content.js?v=20261127"></script>
+<script>
+const EMPTY = () => ({ id: 0, name: '', slug: '', icon: '', summary: '', content: '', version: '', platforms: '', source_url: '', files: [], sort: 0, status: 1 });
+ContentPage({
+  base: '/admin/software', label: 'name',
+  defaults: {},
+  extra: {
+    data: () => ({ platforms: window.PLATFORMS, maxMb: window.MAX_MB, preview: false, previewHtml: '', uploadingPkg: false }),
+    computed: {
+      previewDoc() {
+        return '<!DOCTYPE html><html><head><meta charset="utf-8"><base target="_blank"><link rel="stylesheet" href="/static/css/home/article.css?v=20261127"></head>' +
+          '<body class="ar-page ar-scope"><div class="ar-wrap"><div class="ar-body" style="margin-top:18px">' + this.previewHtml + '</div></div></body></html>';
+      }
+    },
+    methods: {
+      splitPlat: (s) => (s || '').split(',').filter(Boolean),
+      hasPlat(k) { return this.splitPlat(this.modal.form.platforms).includes(k); },
+      togglePlat(k) {
+        const a = this.splitPlat(this.modal.form.platforms), i = a.indexOf(k);
+        i >= 0 ? a.splice(i, 1) : a.push(k);
+        this.modal.form.platforms = a.join(',');
+      },
+      async openSoft(item) {
+        this.preview = false;
+        if (!item) {
+          const next = this.list.reduce((m, x) => Math.max(m, Number(x.sort) || 0), 0) + 1;
+          this.modal = { show: true, saving: false, uploading: '', form: { ...EMPTY(), sort: next } };
+          return;
+        }
+        const r = await BizHelper.get('/admin/software/detail?id=' + item.id);
+        if (r.code !== 0) return BizHelper.toast(r.msg, 'error');
+        this.modal = { show: true, saving: false, uploading: '', form: { ...EMPTY(), ...r.data, files: r.data.files || [] } };
+      },
+      async toggleSoft(item) {
+        const r = await BizHelper.get('/admin/software/detail?id=' + item.id);
+        if (r.code === 0) this.toggle(r.data);
+      },
+      /** 大文件上传，带进度 */
+      uploadPkg(e, f) {
+        const file = e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+        if (file.size > this.maxMb * 1048576) return BizHelper.toast('文件超过 ' + this.maxMb + 'MB，可以改用网盘链接', 'warning');
+        const fd = new FormData();
+        fd.append('file', file);
+        const xhr = new XMLHttpRequest();
+        f.progress = 0;
+        this.uploadingPkg = true;
+        xhr.upload.onprogress = (ev) => { if (ev.lengthComputable) f.progress = Math.round(ev.loaded / ev.total * 100); };
+        xhr.onloadend = () => {
+          f.progress = null;
+          this.uploadingPkg = false;
+          let r = null;
+          try { r = JSON.parse(xhr.responseText); } catch (err) {}
+          if (!r || r.code !== 0) return BizHelper.toast((r && r.msg) || '上传失败，可能超过了服务器允许的大小', 'error');
+          f.url = r.data.url;
+          f.size = r.data.size;
+          if (!f.label) f.label = r.data.name;
+        };
+        xhr.open('POST', '/admin/software/package');
+        xhr.setRequestHeader('X-CSRF-TOKEN', window.CSRF_TOKEN || '');
+        xhr.setRequestHeader('Accept', 'application/json');
+        xhr.send(fd);
+      },
+      async showPreview() {
+        this.preview = true;
+        const r = await BizHelper.request('/admin/software/preview', { content: this.modal.form.content || '' });
+        if (r.code === 0) this.previewHtml = r.data.html;
+      },
+      async insertImage(e) {
+        const file = e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+        this.modal.uploading = 'content';
+        const r = await BizHelper.upload('/admin/software/upload', file);
+        this.modal.uploading = '';
+        if (r.code !== 0) return BizHelper.toast(r.msg, 'error');
+        const el = this.$refs.editor, v = this.modal.form.content || '', pos = el ? el.selectionStart : v.length;
+        this.modal.form.content = v.slice(0, pos) + '\n![](' + r.data.url + ')\n' + v.slice(pos);
+      }
+    }
+  }
+}).mount('#app');
+</script>
+{/block}

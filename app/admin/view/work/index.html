@@ -1,0 +1,133 @@
+{extend name="layout/base" /}
+
+{block name="css"}
+<link rel="stylesheet" href="/static/css/admin-content.css?v=20261125">
+{/block}
+
+{block name="content"}
+<div id="skeleton"><div class="sk-card"><div class="skeleton sk-line" style="width:40%"></div><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div></div></div>
+
+<div id="app" v-cloak>
+  <div class="admin-card">
+    <div class="biz-toolbar">
+      <input class="search-input" type="search" autocomplete="off" v-model="keyword" placeholder="搜索作品" @keyup.enter="load">
+      <button class="btn-default" @click="load"><i class="fa-solid fa-magnifying-glass"></i> 搜索</button>
+      <span style="color:var(--text-muted);font-size:12px;">显示在「作品集」窗口里，每个分组是一个标签页</span>
+      <div class="spacer"></div>
+      <button class="btn-primary" @click="openEdit(null)"><i class="fa-solid fa-plus"></i> 新增作品</button>
+    </div>
+    <div style="padding:0 20px 20px;">
+      <div v-if="loading" class="biz-loading"></div>
+      <template v-else>
+        <table class="biz-table" v-if="list.length">
+          <thead>
+            <tr>
+              <th style="width:70px">排序</th>
+              <th style="width:120px">封面</th>
+              <th>标题 / 链接</th>
+              <th style="width:110px">分组</th>
+              <th style="width:80px">状态</th>
+              <th style="width:170px">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in list" :key="item.id">
+              <td>[[ item.sort ]]</td>
+              <td><img v-if="item.cover" class="cell-thumb" :src="item.cover" alt=""><span v-else class="cell-thumb-ph"><i class="fa-regular fa-image"></i></span></td>
+              <td><div style="font-weight:600">[[ item.title ]]</div><div class="cell-sub"><a :href="item.url" target="_blank" rel="nofollow noopener">[[ item.url ]]</a></div></td>
+              <td><span class="badge badge-primary">[[ item.grp ]]</span><div class="cell-sub">[[ item.open_mode === 'link' ? '跳转' : '窗口打开' ]]</div></td>
+              <td><span :class="item.status == 1 ? 'badge badge-success' : 'badge badge-default'" style="cursor:pointer" title="点击切换" @click="toggle(item)">[[ item.status == 1 ? '显示' : '隐藏' ]]</span></td>
+              <td style="white-space:nowrap">
+                <button class="biz-btn biz-btn-edit" @click="openEdit(item)"><i class="fa-solid fa-pen-to-square"></i> 编辑</button>
+                <button class="biz-btn biz-btn-del" @click="del(item)"><i class="fa-solid fa-trash-can"></i> 删除</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div v-else class="biz-empty"><i class="fa-solid fa-compass"></i><p>[[ keyword ? '没有符合条件的作品' : '还没有作品，点右上角「新增作品」' ]]</p></div>
+      </template>
+    </div>
+  </div>
+
+  <div class="modal-mask" v-if="modal.show">
+    <div class="modal-box" style="width:720px">
+      <div class="modal-header">
+        <h4>[[ modal.form.id ? '编辑作品' : '新增作品' ]]</h4>
+        <button class="modal-close" @click="modal.show=false"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="biz-form-2col">
+          <div class="form-item">
+            <div class="form-item-label required">标题</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.title" maxlength="100" placeholder="如：个人网站"></div>
+          </div>
+          <div class="form-item">
+            <div class="form-item-label required">分组</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.grp" maxlength="20" placeholder="如：作品集、小工具、设计"></div>
+          </div>
+        </div>
+          <div class="form-item">
+            <div class="form-item-label required">链接</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.url" maxlength="500" placeholder="https:// 或本站路径 /xxx"><div class="form-hint">本站页面会在窗口内打开，外站链接新标签打开</div></div>
+          </div>
+        <div class="form-item">
+          <div class="form-item-label required">点击后</div>
+          <div class="form-item-content">
+            <div class="seg">
+              <button type="button" :class="{on: modal.form.open_mode !== 'link'}" @click="modal.form.open_mode = 'window'">在本站窗口打开</button>
+              <button type="button" :class="{on: modal.form.open_mode === 'link'}" @click="modal.form.open_mode = 'link'">跳转到原网站</button>
+            </div>
+            <div class="form-hint">「本站窗口」会在作品集里开一个新标签页显示；有些网站禁止被嵌入（会显示空白），这类请选「跳转」</div>
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-label">封面</div>
+          <div class="form-item-content uploader-row">
+            <label class="cover-uploader" style="width:192px;height:108px;">
+              <img v-if="modal.form.cover" :src="modal.form.cover" alt="">
+              <template v-else><i class="fa-solid fa-cloud-arrow-up"></i><span>[[ modal.uploading === 'cover' ? '上传中…' : '点击上传' ]]</span></template>
+              <input type="file" accept="image/*" @change="upload($event, 'cover')">
+            </label>
+            <div style="flex:1">
+              <input class="form-input" v-model.trim="modal.form.cover" placeholder="或填写图片地址">
+              <div class="form-hint">16:9 图片</div>
+              <a href="javascript:;" v-if="modal.form.cover" @click="modal.form.cover = ''" style="font-size:12px;">清除</a>
+            </div>
+          </div>
+        </div>
+        <div class="biz-form-2col">
+          <div class="form-item">
+            <div class="form-item-label">排序 / 状态</div>
+            <div class="form-item-content" style="display:flex;align-items:center;gap:16px;">
+              <div class="biz-spinner">
+                <button class="biz-spinner-btn" @click="modal.form.sort > 0 ? modal.form.sort-- : null">−</button>
+                <input type="number" class="biz-spinner-input" v-model.number="modal.form.sort" min="0">
+                <button class="biz-spinner-btn" @click="modal.form.sort++">+</button>
+              </div>
+              <label class="form-switch-wrap">
+                <input type="checkbox" :checked="modal.form.status == 1" @change="modal.form.status = $event.target.checked ? 1 : 0">
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+                <span>[[ modal.form.status == 1 ? '显示' : '隐藏' ]]</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-default" @click="modal.show=false">取消</button>
+        <button class="btn-primary" :disabled="modal.saving || !!modal.uploading" @click="save">[[ modal.saving ? '保存中…' : '保存' ]]</button>
+      </div>
+    </div>
+  </div>
+</div>
+{/block}
+
+{block name="js"}
+<script src="/static/js/admin-content.js?v=20261125"></script>
+<script>
+ContentPage({
+  base: '/admin/work', label: 'title',
+  defaults: { title: '', grp: '作品集', url: '', open_mode: 'window', cover: '' }
+}).mount('#app');
+</script>
+{/block}

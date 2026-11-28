@@ -1,0 +1,17 @@
+<article class="ar-article">
+  <header class="ar-head">
+    <h1>{$a.title}</h1>
+    <p class="ar-meta">
+      <time datetime="{:date('c', strtotime($a.publish_time))}">{$a.date}</time>
+      {if $a.updated}<span>·</span><span>更新于 <time datetime="{$a.updated}">{$a.updated}</time></span>{/if}
+      <span>·</span><span>{$owner}</span>
+      <span>·</span><span>阅读 <b class="ar-views">{$a.views}</b></span>
+    </p>
+  </header>
+  {if $a.cover}<img class="ar-cover" src="{$a.cover}" alt="{$a.title}" decoding="async">{/if}
+  <div class="ar-body">{$a.html|raw}</div>
+</article>
+<nav class="ar-pn">
+  {if $nb.newer}<a class="ar-pn-new" href="{$nb.newer.url}" data-rd><small>← 下一篇</small>{$nb.newer.title}</a>{else}<span></span>{/if}
+  {if $nb.older}<a class="ar-pn-old" href="{$nb.older.url}" data-rd><small>上一篇 →</small>{$nb.older.title}</a>{/if}
+</nav>

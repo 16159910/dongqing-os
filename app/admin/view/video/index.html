@@ -1,0 +1,127 @@
+{extend name="layout/base" /}
+
+{block name="css"}
+<link rel="stylesheet" href="/static/css/admin-content.css?v=20261125">
+{/block}
+
+{block name="content"}
+<div id="skeleton"><div class="sk-card"><div class="skeleton sk-line" style="width:40%"></div><div class="skeleton sk-line"></div><div class="skeleton sk-line"></div></div></div>
+
+<div id="app" v-cloak>
+  <div class="admin-card">
+    <div class="biz-toolbar">
+      <input class="search-input" type="search" autocomplete="off" v-model="keyword" placeholder="搜索视频" @keyup.enter="load">
+      <button class="btn-default" @click="load"><i class="fa-solid fa-magnifying-glass"></i> 搜索</button>
+      <span style="color:var(--text-muted);font-size:12px;">显示在电脑版桌面（双击预览）和手机版「视频」里</span>
+      <div class="spacer"></div>
+      <button class="btn-primary" @click="openEdit(null)"><i class="fa-solid fa-plus"></i> 新增视频</button>
+    </div>
+    <div style="padding:0 20px 20px;">
+      <div v-if="loading" class="biz-loading"></div>
+      <template v-else>
+        <table class="biz-table" v-if="list.length">
+          <thead>
+            <tr>
+              <th style="width:70px">排序</th>
+              <th style="width:120px">封面</th>
+              <th>标题 / 链接</th>
+              <th style="width:90px">平台</th>
+              <th style="width:80px">状态</th>
+              <th style="width:170px">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in list" :key="item.id">
+              <td>[[ item.sort ]]</td>
+              <td><img v-if="item.cover" class="cell-thumb" :src="item.cover" alt=""><span v-else class="cell-thumb-ph"><i class="fa-regular fa-image"></i></span></td>
+              <td><div style="font-weight:600">[[ item.title ]]</div><div class="cell-sub"><a :href="item.url" target="_blank" rel="nofollow noopener">[[ item.url ]]</a></div><div class="cell-sub" v-if="item.embed"><i class="fa-solid fa-circle-play"></i> 支持站内播放</div></td>
+              <td>[[ item.platform || '-' ]]</td>
+              <td><span :class="item.status == 1 ? 'badge badge-success' : 'badge badge-default'" style="cursor:pointer" title="点击切换" @click="toggle(item)">[[ item.status == 1 ? '显示' : '隐藏' ]]</span></td>
+              <td style="white-space:nowrap">
+                <button class="biz-btn biz-btn-edit" @click="openEdit(item)"><i class="fa-solid fa-pen-to-square"></i> 编辑</button>
+                <button class="biz-btn biz-btn-del" @click="del(item)"><i class="fa-solid fa-trash-can"></i> 删除</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div v-else class="biz-empty"><i class="fa-solid fa-film"></i><p>[[ keyword ? '没有符合条件的视频' : '还没有视频，点右上角「新增视频」' ]]</p></div>
+      </template>
+    </div>
+  </div>
+
+  <div class="modal-mask" v-if="modal.show">
+    <div class="modal-box" style="width:720px">
+      <div class="modal-header">
+        <h4>[[ modal.form.id ? '编辑视频' : '新增视频' ]]</h4>
+        <button class="modal-close" @click="modal.show=false"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="biz-form-2col">
+          <div class="form-item">
+            <div class="form-item-label required">标题</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.title" maxlength="100" placeholder="如：我的第一支作品"></div>
+          </div>
+          <div class="form-item">
+            <div class="form-item-label">平台</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.platform" maxlength="20" placeholder="如：B站、抖音、YouTube"></div>
+          </div>
+        </div>
+          <div class="form-item">
+            <div class="form-item-label required">视频链接</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.url" maxlength="500" placeholder="https://"><div class="form-hint">点「去原站看」时打开的地址</div></div>
+          </div>
+          <div class="form-item">
+            <div class="form-item-label">站内播放地址</div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.embed" maxlength="500" placeholder="可不填，如 https://player.bilibili.com/player.html?bvid=BVxxxx"><div class="form-hint">填了可以在网站里直接播放。B站：视频页「分享 → 嵌入代码」里 src 的地址，前面补 https:</div></div>
+          </div>
+        <div class="form-item">
+          <div class="form-item-label">封面</div>
+          <div class="form-item-content uploader-row">
+            <label class="cover-uploader" style="width:192px;height:108px;">
+              <img v-if="modal.form.cover" :src="modal.form.cover" alt="">
+              <template v-else><i class="fa-solid fa-cloud-arrow-up"></i><span>[[ modal.uploading === 'cover' ? '上传中…' : '点击上传' ]]</span></template>
+              <input type="file" accept="image/*" @change="upload($event, 'cover')">
+            </label>
+            <div style="flex:1">
+              <input class="form-input" v-model.trim="modal.form.cover" placeholder="或填写图片地址">
+              <div class="form-hint">16:9 图片，不传会用彩色渐变</div>
+              <a href="javascript:;" v-if="modal.form.cover" @click="modal.form.cover = ''" style="font-size:12px;">清除</a>
+            </div>
+          </div>
+        </div>
+        <div class="biz-form-2col">
+          <div class="form-item">
+            <div class="form-item-label">排序 / 状态</div>
+            <div class="form-item-content" style="display:flex;align-items:center;gap:16px;">
+              <div class="biz-spinner">
+                <button class="biz-spinner-btn" @click="modal.form.sort > 0 ? modal.form.sort-- : null">−</button>
+                <input type="number" class="biz-spinner-input" v-model.number="modal.form.sort" min="0">
+                <button class="biz-spinner-btn" @click="modal.form.sort++">+</button>
+              </div>
+              <label class="form-switch-wrap">
+                <input type="checkbox" :checked="modal.form.status == 1" @change="modal.form.status = $event.target.checked ? 1 : 0">
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+                <span>[[ modal.form.status == 1 ? '显示' : '隐藏' ]]</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-default" @click="modal.show=false">取消</button>
+        <button class="btn-primary" :disabled="modal.saving || !!modal.uploading" @click="save">[[ modal.saving ? '保存中…' : '保存' ]]</button>
+      </div>
+    </div>
+  </div>
+</div>
+{/block}
+
+{block name="js"}
+<script src="/static/js/admin-content.js?v=20261125"></script>
+<script>
+ContentPage({
+  base: '/admin/video', label: 'title',
+  defaults: { title: '', url: '', embed: '', platform: 'B站', cover: '' }
+}).mount('#app');
+</script>
+{/block}
