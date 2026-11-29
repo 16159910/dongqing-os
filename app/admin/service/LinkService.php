@@ -25,7 +25,6 @@ class LinkService extends ContentService
             'type'   => ['enum:link,qrcode', 10, true, '类型'],
             'url'    => ['url', 500, false, '链接'],
             'qrcode' => ['image', 255, false, '二维码'],
-            'sort'   => ['int', 0, false, '排序'],
             'status' => ['switch', 0, false, '状态'],
         ];
     }

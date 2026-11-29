@@ -1,7 +1,7 @@
 {extend name="layout/base" /}
 
 {block name="css"}
-<link rel="stylesheet" href="/static/css/admin-content.css?v=20261127">
+<link rel="stylesheet" href="/static/css/admin-content.css?v=20261128cat">
 <style>
 .plat-pick { display: flex; flex-wrap: wrap; gap: 8px; }
 .plat-pick label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 10px; background: var(--bg); font-size: 13px; cursor: pointer; }
@@ -178,7 +178,7 @@
 window.PLATFORMS = {:json_encode($platforms, JSON_UNESCAPED_UNICODE + JSON_HEX_TAG + JSON_HEX_AMP)};
 window.MAX_MB = {$maxMb};
 </script>
-<script src="/static/js/admin-content.js?v=20261127"></script>
+<script src="/static/js/admin-content.js?v=20261128cat"></script>
 <script>
 const EMPTY = () => ({ id: 0, name: '', slug: '', icon: '', summary: '', content: '', version: '', platforms: '', source_url: '', files: [], sort: 0, status: 1 });
 ContentPage({

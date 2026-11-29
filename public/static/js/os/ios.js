@@ -14,25 +14,41 @@
     tag = tag || 'button';
     return '<' + tag + ' class="ios-app" ' + attrs + '><span class="ic">' + ic + '</span><span class="lb">' + esc(label) + '</span></' + tag + '>';
   };
-  // 后台「手机上」：hide 不显示；open 不内嵌，点了直接打开网址
-  var apps = (D.apps || []).filter(function (a) { return a.mobile !== 'hide'; }).map(function (a) {
+  // 应用在手机上可单独设名称、图标；打开方式 open = 不内嵌，点了直接打开网址
+  var apps = (D.apps || []).map(function (a) {
     return Object.assign({}, a, { name: a.m_name || a.name, image: a.m_image || a.image });
   });
-  var cells = apps.map(function (a) {
-    return a.mode === 'link' || (a.mobile === 'open' && a.url)
-      ? icon('data-track="app:' + a.id + '" ' + DQ.linkAttrs(a.url), DQ.iconHtml(a.icon, a.image), a.name, 'a')
-      : icon('type="button" data-track="app:' + a.id + '" data-act="app' + a.id + '"', DQ.iconHtml(a.icon, a.image), a.name);
-  }).concat([
-    icon('href="/article" data-track="sys:notes"', DQ.iconHtml('notes'), nm('notes', '文章'), 'a'),
-    icon('href="/software" data-track="sys:store"', DQ.iconHtml('store'), nm('store', 'DQ Store'), 'a'),
-    icon('href="/nav" data-track="sys:nav"', DQ.iconHtml('safari'), nm('safari', '浏览器'), 'a'),
-    icon('type="button" data-act="videos"', DQ.iconHtml('videos'), nm('videos', '视频')),
-    icon('type="button" data-act="fx"', DQ.iconHtml('works'), nm('works', '作品集'))
-  ], links.map(function (l) {
-    return l.type === 'qrcode'
-      ? icon('type="button" data-track="link:' + l.id + '" data-qr="' + l.id + '"', DQ.iconHtml(l.icon, l.image), l.name)
-      : icon('data-track="link:' + l.id + '" ' + DQ.linkAttrs(l.url), DQ.iconHtml(l.icon, l.image), l.name, 'a');
-  }));
+  var SYS = site.sysList || {};   // 系统应用清单（服务端 SysAppService）：key => [图标, 电脑默认名, 手机默认名]
+  var SYS_PAGE = { notes: '/article', store: '/software', nav: '/nav' };   // 这几个打开独立页面，其余打开 App 页
+  function byId(list, id) { return (list || []).filter(function (x) { return String(x.id) === String(id); })[0]; }
+  // 桌面布局里的 key（sys:term、app:3、link:2、video:5、article:7、doc:6、soft:4、nav:9）→ 手机上的图标
+  function cell(key) {
+    var p = String(key).split(':'), t = p[0], id = p[1], x;
+    if (t === 'sys' && SYS[id]) {
+      var label = nm(SYS[id][0], SYS[id][2]), ic = DQ.iconHtml(SYS[id][0]);
+      return SYS_PAGE[id] ? icon('href="' + SYS_PAGE[id] + '" data-track="sys:' + id + '"', ic, label, 'a')
+        : icon('type="button" data-track="sys:' + id + '" data-act="' + id + '"', ic, label);
+    }
+    if (t === 'app' && (x = byId(apps, id))) {
+      return x.mode === 'link' || (x.mobile === 'open' && x.url)
+        ? icon('data-track="app:' + x.id + '" ' + DQ.linkAttrs(x.url), DQ.iconHtml(x.icon, x.image), x.name, 'a')
+        : icon('type="button" data-track="app:' + x.id + '" data-act="app' + x.id + '"', DQ.iconHtml(x.icon, x.image), x.name);
+    }
+    if (t === 'link' && (x = byId(links, id))) {
+      return x.type === 'qrcode'
+        ? icon('type="button" data-track="link:' + x.id + '" data-qr="' + x.id + '"', DQ.iconHtml(x.icon, x.image), x.name)
+        : icon('data-track="link:' + x.id + '" ' + DQ.linkAttrs(x.url), DQ.iconHtml(x.icon, x.image), x.name, 'a');
+    }
+    if (t === 'video' && (x = byId(D.videos, id))) return icon('data-track="video:' + x.id + '" ' + DQ.linkAttrs(x.url), DQ.iconHtml('videos'), x.title, 'a');
+    if (t === 'article' && (x = byId(D.articles, id))) return icon('href="' + esc(x.url) + '"', DQ.iconHtml('notes'), x.title, 'a');
+    if (t === 'doc' && (x = byId(D.docs, id))) return icon(DQ.linkAttrs(x.url), DQ.iconHtml('doc'), x.title, 'a');
+    if (t === 'soft' && (x = byId(D.software, id))) return icon('href="' + esc(x.url) + '"', DQ.letterIcon(x), x.name, 'a');
+    if (t === 'nav' && (x = byId(D.navs, id))) return icon('href="' + esc(x.page) + '"', DQ.letterIcon(x), x.name, 'a');
+    return '';
+  }
+  // 手机主屏、手机 Dock 放什么、什么顺序，都在后台「桌面布局」里定
+  var layout = D.layout || {};
+  var cells = (layout.mhome || []).map(cell).filter(Boolean);
 
   /* ================= 主屏分页：像 iPhone 一样左右滑 ================= */
   // 第一页放个人卡片 + 排得下的图标，剩下的按「一屏能放几行 × 几列」往后排；屏幕尺寸变了重新分页
@@ -110,11 +126,7 @@
   var resizeTimer;
   window.addEventListener('resize', function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(paginate, 150); });
   paginate();
-  document.querySelector('.ios-dock').innerHTML =
-    icon('type="button" data-act="term"', DQ.iconHtml('term'), nm('term', '关于')) +
-    icon('type="button" data-act="doc"', DQ.iconHtml('finder'), nm('finder', '文档')) +
-    icon('type="button" data-act="fx"', DQ.iconHtml('works'), nm('works', '作品集')) +
-    icon('type="button" data-act="team"', DQ.iconHtml('contacts'), nm('contacts', '名片'));
+  document.querySelector('.ios-dock').innerHTML = (layout.mdock || []).map(cell).join('');
 
   /* ================= 各 App 页内容 ================= */
   var SCREENS = {
@@ -304,9 +316,9 @@
   /* ================= 二维码面板 ================= */
   var mask = document.querySelector('.ios-sheet-mask'), sheet = document.querySelector('.ios-sheet');
   function openQr(l) {
-    sheet.innerHTML = '<span class="grab"></span><h3>' + esc(l.tip || l.name) + '</h3>' +
-      (l.qrcode ? '<img class="qr-long" src="' + esc(l.qrcode) + '" alt="二维码">' : '<div class="qr-none">还没有上传二维码</div>') +
-      '<p>长按二维码识别，或截图后扫一扫</p><button type="button">关闭</button>';
+    sheet.innerHTML = '<h3>' + esc(l.tip || l.name) + '</h3>' +
+      '<div class="qr-box">' + (l.qrcode ? '<img class="qr-long" src="' + esc(l.qrcode) + '" alt="二维码">' : '<div class="qr-none">还没有上传二维码</div>') + '</div>' +
+      '<p>长按二维码识别，或截图后用微信扫一扫</p><button type="button">关闭</button>';
     sheet.querySelector('button').addEventListener('click', closeQr);
     mask.classList.add('open');
     sheet.classList.add('open');

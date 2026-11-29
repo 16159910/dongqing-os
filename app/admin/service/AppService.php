@@ -2,11 +2,12 @@
 namespace app\admin\service;
 
 use app\common\model\App;
+use app\common\service\DeskLayoutService;
 
 class AppService extends ContentService
 {
     public const MODES  = ['link' => '跳转链接', 'web' => '窗口打开网址', 'html' => '窗口显示 HTML'];
-    public const PLACES = ['desktop' => '桌面', 'dock' => 'Dock', 'both' => '桌面 + Dock'];
+    public const PLACES = ['desktop' => '桌面', 'dock' => 'Dock', 'both' => '桌面 + Dock', 'none' => '不显示'];
     public const MOBILE = ['same' => '和电脑一样', 'open' => '直接打开网址', 'hide' => '手机不显示'];
 
     protected function modelClass(): string
@@ -40,7 +41,6 @@ class AppService extends ContentService
             'crop_y' => ['int', 0, false, '裁剪起点 Y'],
             'win_min' => ['switch', 0, false, '可最小化'],
             'win_max' => ['switch', 0, false, '可最大化'],
-            'sort'   => ['int', 0, false, '排序'],
             'status' => ['switch', 0, false, '状态'],
         ];
     }
@@ -56,6 +56,12 @@ class AppService extends ContentService
         return $out;
     }
 
+    /** 是不是上传的 HTML 文件包首页地址（UploadService::htmlBundle 生成的） */
+    public static function isBundle(string $url): bool
+    {
+        return (bool) preg_match('#^/uploads/apps/\d{8}/[0-9a-f]{16}/[^/]+\.html?$#u', trim($url));
+    }
+
     public function save(array $input): array
     {
         $mode = $input['mode'] ?? '';
@@ -66,8 +72,16 @@ class AppService extends ContentService
         if (($input['mobile'] ?? '') === 'open' && $mode === 'html') {
             $input['mobile'] = 'same';
         }
-        if ($mode === 'html' && trim((string) ($input['html'] ?? '')) === '') {
-            throw new \RuntimeException('请填写 HTML 内容');
+        // 「窗口显示 HTML」两种来源：上传的文件（网址存首页地址）或直接写的 HTML（网址清空）
+        if ($mode === 'html') {
+            if (self::isBundle((string) ($input['url'] ?? ''))) {
+                $input['url'] = trim((string) $input['url']);
+            } else {
+                $input['url'] = '';
+                if (trim((string) ($input['html'] ?? '')) === '') {
+                    throw new \RuntimeException('请填写 HTML 内容，或上传 HTML 文件');
+                }
+            }
         }
         foreach (['width' => [200, 1600], 'height' => [120, 1200]] as $k => [$min, $max]) {
             $v = (int) ($input[$k] ?? 0);
@@ -89,6 +103,31 @@ class AppService extends ContentService
             }
             [$input['crop_x'], $input['crop_y']] = [$x, $y];
         }
-        return parent::save($input);
+        // 「手机不显示」记在桌面布局里，应用表只存打开方式：选了不显示就保留原来的打开方式
+        $mobileVisible = ($input['mobile'] ?? '') !== 'hide';
+        if (!$mobileVisible) {
+            $old = (int) ($input['id'] ?? 0) ? (string) App::where('id', (int) $input['id'])->value('mobile') : '';
+            $input['mobile'] = in_array($old, ['same', 'open'], true) ? $old : 'same';
+        }
+        $saved = parent::save($input);
+        // 显示位置同步到「桌面布局」（图标的位置和顺序以布局为准）
+        (new DeskLayoutService())->placeApp((int) $saved[0]['id'], (string) $input['place'], $mobileVisible);
+        return $saved;
+    }
+
+    /** 后台列表、编辑页：电脑位置和手机是否显示都以桌面布局为准 */
+    public function all(array $params = []): array
+    {
+        $states = (new DeskLayoutService())->appStates();
+        return array_map(function ($row) use ($states) {
+            [$place, $mobileVisible] = $states[(int) $row['id']] ?? ['none', false];
+            $row['place'] = $place;
+            if (!$mobileVisible) {
+                $row['mobile'] = 'hide';
+            } elseif ($row['mobile'] === 'hide') {
+                $row['mobile'] = 'same';   // 以前存的「不显示」，现在布局里显示了
+            }
+            return $row;
+        }, parent::all($params));
     }
 }

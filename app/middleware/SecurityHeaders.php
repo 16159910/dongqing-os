@@ -16,6 +16,9 @@ class SecurityHeaders
     public function handle(Request $request, \Closure $next): Response
     {
         $response = $next($request);
+        // 在这里就把模板渲染出来：框架默认到最后发送时才渲染，那时出错只能输出一个空白的 200；
+        // 提前渲染的话出错会走正常的错误处理，返回 500 错误页并记日志（渲染结果会被缓存，不会渲染两遍）
+        $response->getContent();
         // 同一个网址，电脑 / 手机 / 爬虫看到的页面不同，告诉 CDN 和浏览器缓存按这两项区分
         if (str_contains((string) $response->getHeader('Content-Type'), 'text/html')) {
             $response->header(['Vary' => 'User-Agent, Cookie']);

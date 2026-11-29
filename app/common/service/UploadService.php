@@ -114,6 +114,52 @@ class UploadService
         return ['url' => '/uploads/' . $dir . '/' . $safe . '.' . $ext, 'size' => $size, 'name' => $safe . '.' . $ext];
     }
 
+    /** 应用 HTML 文件包允许的格式、单个文件大小上限 */
+    private const BUNDLE_EXT  = ['html', 'htm', 'css', 'js'];
+    private const BUNDLE_SIZE = 10 * 1024 * 1024;
+
+    /**
+     * 应用的 HTML 文件包：一次上传的 html / css / js 存进同一个新目录 public/uploads/apps/日期/随机目录/，
+     * 保留原文件名，页面里用相对路径（如 style.css）就能互相引用。
+     * 首页取 index.html，没有就取第一个 html。返回 ['url' => 首页地址, 'files' => 文件名列表]
+     */
+    public static function htmlBundle(array $files): array
+    {
+        $files = array_values(array_filter($files));
+        if (!$files) {
+            throw new \RuntimeException('请选择文件');
+        }
+        $names = [];
+        foreach ($files as $file) {
+            $name = (string) $file->getOriginalName();
+            $ext  = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+            if (!in_array($ext, self::BUNDLE_EXT, true)) {
+                throw new \RuntimeException('只支持 html / css / js 文件：' . $name);
+            }
+            if ($file->getSize() > self::BUNDLE_SIZE) {
+                throw new \RuntimeException('单个文件不能超过 10MB：' . $name);
+            }
+            // 文件名只留字母数字中文和 .-_，防止路径穿越和奇怪字符
+            $safe = preg_replace('/[^\p{Han}A-Za-z0-9._-]+/u', '-', pathinfo($name, PATHINFO_FILENAME));
+            $safe = trim(mb_substr((string) $safe, 0, 80), '-.') ?: 'file';
+            if (isset($names[$safe . '.' . $ext])) {
+                throw new \RuntimeException('文件重名：' . $name);
+            }
+            $names[$safe . '.' . $ext] = $file;
+        }
+        $htmls = array_values(array_filter(array_keys($names), fn($n) => preg_match('/\.html?$/', $n)));
+        if (!$htmls) {
+            throw new \RuntimeException('至少要有一个 html 文件');
+        }
+        $entry = in_array('index.html', $htmls, true) ? 'index.html' : $htmls[0];
+        self::checkWritable();
+        $dir = 'apps/' . date('Ymd') . '/' . bin2hex(random_bytes(8));
+        foreach ($names as $n => $file) {
+            $file->move(public_path() . 'uploads/' . $dir, $n);
+        }
+        return ['url' => '/uploads/' . $dir . '/' . $entry, 'files' => array_keys($names)];
+    }
+
     /**
      * 存到 public/uploads/{目录}/日期/随机名.扩展名，返回 uploads 下的相对路径。
      * 不用 Filesystem::putFile：它底层的 flysystem 要用 finfo 类，服务器没装 fileinfo 扩展就会报错

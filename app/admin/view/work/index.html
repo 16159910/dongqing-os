@@ -1,7 +1,7 @@
 {extend name="layout/base" /}
 
 {block name="css"}
-<link rel="stylesheet" href="/static/css/admin-content.css?v=20261125">
+<link rel="stylesheet" href="/static/css/admin-content.css?v=20261128cat">
 {/block}
 
 {block name="content"}
@@ -14,6 +14,7 @@
       <button class="btn-default" @click="load"><i class="fa-solid fa-magnifying-glass"></i> 搜索</button>
       <span style="color:var(--text-muted);font-size:12px;">显示在「作品集」窗口里，每个分组是一个标签页</span>
       <div class="spacer"></div>
+      <cat-manager scope="work" title="分组" @changed="names => { groups = names; load(); }"></cat-manager>
       <button class="btn-primary" @click="openEdit(null)"><i class="fa-solid fa-plus"></i> 新增作品</button>
     </div>
     <div style="padding:0 20px 20px;">
@@ -63,7 +64,9 @@
           </div>
           <div class="form-item">
             <div class="form-item-label required">分组</div>
-            <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.grp" maxlength="20" placeholder="如：作品集、小工具、设计"></div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.grp" maxlength="20" placeholder="如：作品集、小工具、设计">
+              <div class="pick-chips" v-if="groups.length"><span>点选已有：</span><button type="button" v-for="g in groups" :key="g" :class="{active: modal.form.grp === g}" @click="modal.form.grp = g">[[ g ]]</button></div>
+            </div>
           </div>
         </div>
           <div class="form-item">
@@ -123,11 +126,15 @@
 {/block}
 
 {block name="js"}
-<script src="/static/js/admin-content.js?v=20261125"></script>
+<script>
+window.WORK_GROUPS = {:json_encode($groups, JSON_UNESCAPED_UNICODE + JSON_HEX_TAG + JSON_HEX_AMP)};
+</script>
+<script src="/static/js/admin-content.js?v=20261128cat"></script>
 <script>
 ContentPage({
   base: '/admin/work', label: 'title',
-  defaults: { title: '', grp: '作品集', url: '', open_mode: 'window', cover: '' }
+  defaults: { title: '', grp: '作品集', url: '', open_mode: 'window', cover: '' },
+  extra: { data: () => ({ groups: window.WORK_GROUPS }) }
 }).mount('#app');
 </script>
 {/block}

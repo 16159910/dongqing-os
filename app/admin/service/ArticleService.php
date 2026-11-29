@@ -11,6 +11,11 @@ class ArticleService extends ContentService
         return Article::class;
     }
 
+    protected function deskType(): string
+    {
+        return 'article';
+    }
+
     protected function fields(): array
     {
         return [
@@ -24,13 +29,6 @@ class ArticleService extends ContentService
             'doc_tag'      => ['text', 20, false, '访达标签'],
             'publish_time' => ['text', 19, false, '发布时间'],
         ];
-    }
-
-    /** 访达里已有的标签（文档的 + 文章同步过去的），写文章时可以点选 */
-    public function docTags(): array
-    {
-        $tags = array_merge(\app\common\model\Doc::order('sort', 'asc')->column('tag'), Article::where('to_doc', 1)->column('doc_tag'));
-        return array_values(array_unique(array_filter($tags)));
     }
 
     /** 新发布的在前 */

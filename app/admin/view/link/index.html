@@ -1,8 +1,8 @@
 {extend name="layout/base" /}
 
 {block name="css"}
-<link rel="stylesheet" href="/static/css/home/icons.css?v=20261127c">
-<link rel="stylesheet" href="/static/css/admin-content.css?v=20261125">
+<link rel="stylesheet" href="/static/css/home/icons.css?v=20261128m4">
+<link rel="stylesheet" href="/static/css/admin-content.css?v=20261128cat">
 {/block}
 
 {block name="content"}
@@ -23,7 +23,6 @@
         <table class="biz-table" v-if="list.length">
           <thead>
             <tr>
-              <th style="width:70px">排序</th>
               <th style="width:70px">图标</th>
               <th>名称 / 内容</th>
               <th style="width:110px">类型</th>
@@ -33,7 +32,6 @@
           </thead>
           <tbody>
             <tr v-for="item in list" :key="item.id">
-              <td>[[ item.sort ]]</td>
               <td><span class="cell-ic" v-html="icon(item)"></span></td>
               <td><div style="font-weight:600">[[ item.name ]] <span style="font-weight:400;color:var(--text-muted);font-size:12px;" v-if="item.tip">[[ item.tip ]]</span></div><div class="cell-sub" v-if="item.type === 'link'"><a :href="item.url" target="_blank" rel="nofollow noopener">[[ item.url ]]</a></div><div class="cell-sub" v-else>[[ item.qrcode ? '已上传二维码' : '未上传二维码' ]]</div></td>
               <td><span class="badge badge-primary">[[ item.type === 'qrcode' ? '弹出二维码' : '跳转链接' ]]</span></td>
@@ -115,18 +113,14 @@
         </div>
         <div class="biz-form-2col">
           <div class="form-item">
-            <div class="form-item-label">排序 / 状态</div>
+            <div class="form-item-label">状态</div>
             <div class="form-item-content" style="display:flex;align-items:center;gap:16px;">
-              <div class="biz-spinner">
-                <button class="biz-spinner-btn" @click="modal.form.sort > 0 ? modal.form.sort-- : null">−</button>
-                <input type="number" class="biz-spinner-input" v-model.number="modal.form.sort" min="0">
-                <button class="biz-spinner-btn" @click="modal.form.sort++">+</button>
-              </div>
               <label class="form-switch-wrap">
                 <input type="checkbox" :checked="modal.form.status == 1" @change="modal.form.status = $event.target.checked ? 1 : 0">
                 <span class="switch-track"><span class="switch-thumb"></span></span>
-                <span>[[ modal.form.status == 1 ? '显示' : '隐藏' ]]</span>
+                <span>[[ modal.form.status == 1 ? '启用' : '停用' ]]</span>
               </label>
+              <span class="form-hint" style="margin:0">放在 Dock 还是手机主屏、什么顺序，在「设置 → 桌面布局」里调</span>
             </div>
           </div>
         </div>
@@ -144,8 +138,8 @@
 <script>
 window.ICON_OPTIONS = {:json_encode($icons, JSON_UNESCAPED_UNICODE + JSON_HEX_TAG + JSON_HEX_AMP)};
 </script>
-<script src="/static/js/os/icons.js?v=20261127c"></script>
-<script src="/static/js/admin-content.js?v=20261125"></script>
+<script src="/static/js/os/icons.js?v=20261128m4"></script>
+<script src="/static/js/admin-content.js?v=20261128cat"></script>
 <script>
 ContentPage({
   base: '/admin/link', label: 'name',

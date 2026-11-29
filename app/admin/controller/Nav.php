@@ -3,6 +3,7 @@ namespace app\admin\controller;
 
 use app\admin\service\ContentService;
 use app\admin\service\NavService;
+use app\common\service\CategoryService;
 
 /** 网址导航 */
 class Nav extends ContentController
@@ -19,7 +20,7 @@ class Nav extends ContentController
 
     protected function extraVars(): array
     {
-        return ['categories' => (new NavService())->categories()];
+        return ['categories' => CategoryService::names('nav')];
     }
 
     public function detail(): \think\Response

@@ -2,6 +2,7 @@
 namespace app\admin\service;
 
 use app\common\model\Nav;
+use app\common\service\CategoryService;
 use app\common\service\RichTextService;
 use think\db\BaseQuery;
 
@@ -36,7 +37,7 @@ class NavService extends ContentService
 
     protected function buildListQuery(array $params): BaseQuery
     {
-        $query = Nav::withoutField('content')->order('category', 'asc')->order('sort', 'asc')->order('id', 'asc');
+        $query = Nav::withoutField('content')->order('sort', 'asc')->order('id', 'asc');
         if (!empty($params['keyword'])) {
             $kw = '%' . trim((string) $params['keyword']) . '%';
             $query->where(fn($q) => $q->whereLike('name', $kw)->whereOr('url', 'like', $kw)->whereOr('category', 'like', $kw));
@@ -66,6 +67,12 @@ class NavService extends ContentService
         return parent::save($input);
     }
 
+    /** 按分类管理里的顺序排 */
+    public function all(array $params = []): array
+    {
+        return CategoryService::sortRows('nav', parent::all($params), 'category');
+    }
+
     /** 编辑时读取：以前用 Markdown 写的介绍转成 HTML，好放进富文本编辑器 */
     public function find(int $id): array
     {
@@ -74,11 +81,5 @@ class NavService extends ContentService
             $row['content'] = RichTextService::forEditor((string) ($row['content'] ?? ''));
         }
         return $row;
-    }
-
-    /** 已用过的分类 */
-    public function categories(): array
-    {
-        return array_values(array_unique(array_filter(Nav::order('sort', 'asc')->column('category'))));
     }
 }

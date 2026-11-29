@@ -7,6 +7,7 @@ use app\admin\service\DocService;
 use app\admin\service\LinkService;
 use app\admin\service\VideoService;
 use app\admin\service\WorkService;
+use app\common\service\CategoryService;
 use app\common\service\DataVersionService;
 use app\common\service\DeskLayoutService;
 use app\common\service\SysAppService;
@@ -64,8 +65,8 @@ class SiteService
             'videos'   => $keep((new VideoService())->enabled(), ['id', 'title', 'cover', 'url', 'embed', 'platform']),
             // 电脑版桌面、Dock 上放哪些（后台「桌面布局」）
             'layout'   => (new DeskLayoutService())->resolve(),
-            'docs'     => array_merge($keep((new DocService())->enabled(), ['id', 'title', 'url', 'tag', 'source']), (new ArticleReadService())->docItems()),
-            'works'    => $keep((new WorkService())->enabled(), ['id', 'grp', 'title', 'cover', 'url', 'open_mode']),
+            'docs'     => CategoryService::sortRows('doc', array_merge($keep((new DocService())->enabled(), ['id', 'title', 'url', 'tag', 'source']), (new ArticleReadService())->docItems()), 'tag'),
+            'works'    => CategoryService::sortRows('work', $keep((new WorkService())->enabled(), ['id', 'grp', 'title', 'cover', 'url', 'open_mode']), 'grp'),
             'contacts' => $keep((new ContactService())->enabled(), ['id', 'name', 'role', 'avatar', 'bio', 'location', 'phone', 'email']),
             'links'    => $keep((new LinkService())->enabled(), ['id', 'name', 'tip', 'icon', 'image', 'type', 'url', 'qrcode']),
         ];

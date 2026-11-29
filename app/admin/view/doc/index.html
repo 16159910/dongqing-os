@@ -1,7 +1,7 @@
 {extend name="layout/base" /}
 
 {block name="css"}
-<link rel="stylesheet" href="/static/css/admin-content.css?v=20261125">
+<link rel="stylesheet" href="/static/css/admin-content.css?v=20261128cat">
 {/block}
 
 {block name="content"}
@@ -14,6 +14,7 @@
       <button class="btn-default" @click="load"><i class="fa-solid fa-magnifying-glass"></i> 搜索</button>
       <span style="color:var(--text-muted);font-size:12px;">显示在「访达」窗口里，按标签分组</span>
       <div class="spacer"></div>
+      <cat-manager scope="doc" title="标签" @changed="names => { tags = names; load(); }"></cat-manager>
       <button class="btn-primary" @click="openEdit(null)"><i class="fa-solid fa-plus"></i> 新增文档</button>
     </div>
     <div style="padding:0 20px 20px;">
@@ -67,11 +68,24 @@
         <div class="biz-form-2col">
           <div class="form-item">
             <div class="form-item-label">标签</div>
-            <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.tag" maxlength="20" placeholder="如：工具、笔记（不填归到「其他」）"></div>
+            <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.tag" maxlength="20" placeholder="如：工具、笔记（不填归到「其他」）">
+              <div class="pick-chips" v-if="tags.length"><span>点选已有：</span><button type="button" v-for="t in tags" :key="t" :class="{active: modal.form.tag === t}" @click="modal.form.tag = t">[[ t ]]</button></div>
+            </div>
           </div>
           <div class="form-item">
             <div class="form-item-label">来源</div>
             <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.source" maxlength="20" placeholder="如：飞书、语雀、公众号"></div>
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-label">显示在电脑桌面</div>
+          <div class="form-item-content">
+            <label class="form-switch-wrap">
+              <input type="checkbox" :checked="modal.form.on_desk == 1" @change="modal.form.on_desk = $event.target.checked ? 1 : 0">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+              <span>[[ modal.form.on_desk == 1 ? '桌面上有这个文档的图标，点开直接看' : '不放桌面' ]]</span>
+            </label>
+            <div class="form-hint">和「设置 → 桌面布局」同步，位置和顺序在桌面布局里调；手机主屏也能在那里添加</div>
           </div>
         </div>
         <div class="biz-form-2col">
@@ -102,11 +116,15 @@
 {/block}
 
 {block name="js"}
-<script src="/static/js/admin-content.js?v=20261125"></script>
+<script>
+window.DOC_TAGS = {:json_encode($tags, JSON_UNESCAPED_UNICODE + JSON_HEX_TAG + JSON_HEX_AMP)};
+</script>
+<script src="/static/js/admin-content.js?v=20261128cat"></script>
 <script>
 ContentPage({
   base: '/admin/doc', label: 'title',
-  defaults: { title: '', url: '', tag: '', source: '飞书' }
+  defaults: { title: '', url: '', tag: '', source: '飞书', on_desk: 0 },
+  extra: { data: () => ({ tags: window.DOC_TAGS }) }
 }).mount('#app');
 </script>
 {/block}

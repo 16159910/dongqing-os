@@ -1,8 +1,8 @@
 {extend name="layout/base" /}
 
 {block name="css"}
-<link rel="stylesheet" href="/static/css/home/icons.css?v=20261127c">
-<link rel="stylesheet" href="/static/css/admin-content.css?v=20261125">
+<link rel="stylesheet" href="/static/css/home/icons.css?v=20261128m4">
+<link rel="stylesheet" href="/static/css/admin-content.css?v=20261128cat">
 {/block}
 
 {block name="content"}
@@ -23,7 +23,6 @@
         <table class="biz-table" v-if="list.length">
           <thead>
             <tr>
-              <th style="width:70px">排序</th>
               <th style="width:70px">图标</th>
               <th>名称 / 内容</th>
               <th style="width:130px">打开方式</th>
@@ -34,7 +33,6 @@
           </thead>
           <tbody>
             <tr v-for="item in list" :key="item.id">
-              <td>[[ item.sort ]]</td>
               <td><span class="cell-ic" v-html="icon(item)"></span></td>
               <td>
                 <div style="font-weight:600">[[ item.name ]]</div>
@@ -70,13 +68,8 @@
             <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.name" maxlength="20" placeholder="如：交流社群"></div>
           </div>
           <div class="form-item">
-            <div class="form-item-label">排序 / 状态</div>
+            <div class="form-item-label">状态</div>
             <div class="form-item-content" style="display:flex;align-items:center;gap:16px;">
-              <div class="biz-spinner">
-                <button class="biz-spinner-btn" @click="modal.form.sort > 0 ? modal.form.sort-- : null">−</button>
-                <input type="number" class="biz-spinner-input" v-model.number="modal.form.sort" min="0">
-                <button class="biz-spinner-btn" @click="modal.form.sort++">+</button>
-              </div>
               <label class="form-switch-wrap">
                 <input type="checkbox" :checked="modal.form.status == 1" @change="modal.form.status = $event.target.checked ? 1 : 0">
                 <span class="switch-track"><span class="switch-thumb"></span></span>
@@ -87,22 +80,22 @@
         </div>
 
         <div class="form-item">
-          <div class="form-item-label required">显示位置</div>
+          <div class="form-item-label required">电脑上</div>
           <div class="form-item-content">
             <div class="seg">
               <button type="button" v-for="(label, key) in places" :key="key" :class="{on: modal.form.place === key}" @click="modal.form.place = key">[[ label ]]</button>
             </div>
-            <div class="form-hint">新建应用默认放的位置（电脑版）。之后可以在「设置 → 桌面布局」里统一调整位置和顺序；手机版统一显示在主屏</div>
+            <div class="form-hint">和「设置 → 桌面布局」同步；图标的顺序在桌面布局里调</div>
           </div>
         </div>
 
-        <div class="form-item" v-if="modal.form.mode !== 'link'">
+        <div class="form-item">
           <div class="form-item-label required">手机上</div>
           <div class="form-item-content">
             <div class="seg">
-              <button type="button" v-for="(label, key) in mobiles" :key="key" v-show="!(key === 'open' && modal.form.mode === 'html')" :class="{on: modal.form.mobile === key}" @click="modal.form.mobile = key">[[ label ]]</button>
+              <button type="button" v-for="(label, key) in mobiles" :key="key" v-show="!(key === 'open' && modal.form.mode !== 'web')" :class="{on: modal.form.mobile === key}" @click="modal.form.mobile = key">[[ key === 'same' && modal.form.mode === 'link' ? '显示' : label ]]</button>
             </div>
-            <div class="form-hint">网页类应用在手机上布局常常和电脑不同，裁剪位置会对不上，建议选「直接打开网址」</div>
+            <div class="form-hint">显示 / 不显示和「设置 → 桌面布局」的手机版同步。<template v-if="modal.form.mode === 'web'">网页类应用在手机上布局常和电脑不同，裁剪位置会对不上，建议选「直接打开网址」</template></div>
           </div>
         </div>
 
@@ -141,7 +134,27 @@
           <div class="form-hint" style="margin-bottom:10px;">
             <template v-if="modal.form.mode === 'link'">直接在新标签页打开网址。适合 X、B站 这类不允许被嵌入的网站。</template>
             <template v-else-if="modal.form.mode === 'web'">在桌面窗口里打开网址。注意：很多网站（如 X、微信）禁止被嵌入，会显示空白，这类请用「跳转链接」。</template>
-            <template v-else>在窗口里显示你写的 HTML（可以带 &lt;style&gt; 和 &lt;script&gt;），样式和网站互不影响。图片可以先上传再粘贴地址。</template>
+            <template v-else>在窗口里显示 HTML，样式和网站互不影响。可以直接写（带 &lt;style&gt; 和 &lt;script&gt;），也可以上传 html / css / js 文件。</template>
+          </div>
+
+          <div class="seg" style="margin-bottom:12px;" v-if="modal.form.mode === 'html'">
+            <button type="button" :class="{on: htmlSrc === 'code'}" @click="setHtmlSrc('code')"><i class="fa-solid fa-code"></i> 直接写 HTML</button>
+            <button type="button" :class="{on: htmlSrc === 'file'}" @click="setHtmlSrc('file')"><i class="fa-solid fa-file-arrow-up"></i> 上传文件</button>
+          </div>
+
+          <div class="form-item" v-if="modal.form.mode === 'html' && htmlSrc === 'file'">
+            <div class="form-item-content">
+              <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                <label class="btn-default" style="cursor:pointer;">
+                  <i class="fa-solid fa-upload"></i> [[ modal.uploading === 'bundle' ? '上传中…' : (modal.form.url ? '重新上传' : '选择文件上传') ]]
+                  <input type="file" multiple accept=".html,.htm,.css,.js" style="display:none" @change="uploadBundle">
+                </label>
+                <a v-if="modal.form.url" :href="modal.form.url" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> 新窗口预览</a>
+              </div>
+              <div class="form-hint" v-if="modal.form.url">首页：[[ modal.form.url ]]<template v-if="bundleFiles.length"><br>本次上传：[[ bundleFiles.join('、') ]]</template></div>
+              <div class="form-hint">一次选齐页面用到的 html、css、js（可多选），它们放在同一个目录里，页面里用相对路径引用（如 &lt;link href="style.css"&gt;），不支持子文件夹。
+                有 index.html 就作为首页，否则用第一个 html。单个文件不超过 10MB，重新上传会整组替换。</div>
+            </div>
           </div>
 
           <div class="form-item" v-if="modal.form.mode !== 'html'">
@@ -149,7 +162,7 @@
             <div class="form-item-content"><input class="form-input" v-model.trim="modal.form.url" maxlength="500" placeholder="https://"><div class="form-hint" v-if="modal.form.mode === 'link' || modal.form.mobile === 'open'">个人主页地址（B站 space.bilibili.com/UID、X、微博、小红书、知乎）在手机上会直接拉起 App</div></div>
           </div>
 
-          <div class="form-item" v-else>
+          <div class="form-item" v-else-if="htmlSrc === 'code'">
             <div class="html-tabs">
               <button type="button" :class="{on: !preview}" @click="preview = false"><i class="fa-solid fa-code"></i> 编辑</button>
               <button type="button" :class="{on: preview}" @click="preview = true"><i class="fa-solid fa-eye"></i> 预览</button>
@@ -227,14 +240,25 @@ window.MODE_OPTIONS = {:json_encode($modes, JSON_UNESCAPED_UNICODE + JSON_HEX_TA
 window.PLACE_OPTIONS = {:json_encode($places, JSON_UNESCAPED_UNICODE + JSON_HEX_TAG + JSON_HEX_AMP)};
 window.MOBILE_OPTIONS = {:json_encode($mobiles, JSON_UNESCAPED_UNICODE + JSON_HEX_TAG + JSON_HEX_AMP)};
 </script>
-<script src="/static/js/os/icons.js?v=20261127c"></script>
-<script src="/static/js/admin-content.js?v=20261125"></script>
+<script src="/static/js/os/icons.js?v=20261128m4"></script>
+<script src="/static/js/admin-content.js?v=20261128cat"></script>
 <script>
 ContentPage({
   base: '/admin/app', label: 'name',
   defaults: { name: '', icon: 'web', image: '', m_name: '', m_image: '', mode: 'link', place: 'desktop', mobile: 'same', url: '', html: '', width: 0, height: 0, page_w: 0, page_h: 0, crop_x: 0, crop_y: 0, win_min: 1, win_max: 1 },
   extra: {
-    data: () => ({ icons: window.ICON_OPTIONS, modes: window.MODE_OPTIONS, places: window.PLACE_OPTIONS, mobiles: window.MOBILE_OPTIONS, preview: false }),
+    data: () => ({ icons: window.ICON_OPTIONS, modes: window.MODE_OPTIONS, places: window.PLACE_OPTIONS, mobiles: window.MOBILE_OPTIONS, preview: false,
+      htmlSrc: 'code', bundleBak: '', bundleFiles: [] }),
+    watch: {
+      // 打开弹窗时按已存的网址判断 HTML 来源：是上传的文件就切到「上传文件」
+      'modal.show'(v) {
+        if (!v) return;
+        const f = this.modal.form;
+        this.htmlSrc = f.mode === 'html' && /^\/uploads\/apps\//.test(f.url || '') ? 'file' : 'code';
+        this.bundleBak = '';
+        this.bundleFiles = [];
+      }
+    },
     computed: {
       previewDoc() {
         return '<!DOCTYPE html><html><head><meta charset="utf-8"><base target="_blank"></head><body>' + (this.modal.form.html || '') + '</body></html>';
@@ -252,6 +276,34 @@ ContentPage({
         const f = this.modal.form;
         f.crop_x = Math.max(0, Math.round((f.page_w - f.width) / 2));
         f.crop_y = Math.max(0, Math.round((f.page_h - f.height) / 2));
+      },
+      /** 切换 HTML 来源；切到「直接写」时先收起已上传的地址，切回来还能恢复 */
+      setHtmlSrc(src) {
+        const f = this.modal.form;
+        if (src === this.htmlSrc) return;
+        if (src === 'code') {
+          if (/^\/uploads\/apps\//.test(f.url || '')) this.bundleBak = f.url;
+          f.url = '';
+        } else {
+          f.url = this.bundleBak;
+        }
+        this.htmlSrc = src;
+      },
+      /** 上传 html / css / js 文件包 */
+      async uploadBundle(e) {
+        const files = Array.from(e.target.files || []);
+        e.target.value = '';
+        if (!files.length) return;
+        const fd = new FormData();
+        files.forEach(file => fd.append('files[]', file));
+        this.modal.uploading = 'bundle';
+        const res = await fetch('/admin/app/bundle', { method: 'POST', headers: { 'X-CSRF-TOKEN': window.CSRF_TOKEN || '', 'Accept': 'application/json' }, body: fd });
+        const r = await BizHelper._json(res);
+        this.modal.uploading = '';
+        if (r.code !== 0) return BizHelper.toast(r.msg, 'error');
+        this.modal.form.url = r.data.url;
+        this.bundleFiles = r.data.files;
+        BizHelper.toast('已上传，保存后生效');
       },
       /** 上传图片，在光标处插入 <img> */
       async insertImage(e) {

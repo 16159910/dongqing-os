@@ -3,6 +3,7 @@ namespace app\admin\controller;
 
 use app\admin\service\ArticleService;
 use app\admin\service\ContentService;
+use app\common\service\CategoryService;
 use app\common\service\MarkdownService;
 
 /** 文章管理 */
@@ -20,7 +21,7 @@ class Article extends ContentController
 
     protected function extraVars(): array
     {
-        return ['docTags' => (new ArticleService())->docTags()];
+        return ['docTags' => CategoryService::names('doc')];
     }
 
     /** 列表不带正文，编辑时单独取 */

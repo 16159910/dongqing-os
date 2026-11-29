@@ -1,7 +1,7 @@
 {extend name="layout/base" /}
 
 {block name="css"}
-<link rel="stylesheet" href="/static/css/admin-content.css?v=20261125">
+<link rel="stylesheet" href="/static/css/admin-content.css?v=20261128cat">
 <style>
 /* 预览放在独立的 iframe 里，用前台文章样式，和后台样式互不影响 */
 .md-preview { width: 100%; height: 520px; border: 1px solid var(--border); border-radius: 10px; background: #f6efde; }
@@ -30,6 +30,7 @@
       <span style="color:var(--text-muted);font-size:12px;">每篇文章一个独立网址，桌面「文章」应用里也能看</span>
       <div class="spacer"></div>
       <a class="btn-default" href="/article" target="_blank"><i class="fa-solid fa-arrow-up-right-from-square"></i> 文章列表页</a>
+      <cat-manager scope="doc" title="访达标签" @changed="names => { docTags = names; load(); }"></cat-manager>
       <button class="btn-primary" @click="openArticle(null)"><i class="fa-solid fa-pen-to-square"></i> 写文章</button>
     </div>
     <div style="padding:0 20px 20px;">
@@ -136,6 +137,17 @@
           </div>
         </div>
         <div class="form-item">
+          <div class="form-item-label">显示在电脑桌面</div>
+          <div class="form-item-content">
+            <label class="form-switch-wrap">
+              <input type="checkbox" :checked="modal.form.on_desk == 1" @change="modal.form.on_desk = $event.target.checked ? 1 : 0">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+              <span>[[ modal.form.on_desk == 1 ? '桌面上有这篇文章的图标，点开直接看' : '不放桌面' ]]</span>
+            </label>
+            <div class="form-hint">和「设置 → 桌面布局」同步，位置和顺序在桌面布局里调；手机主屏也能在那里添加</div>
+          </div>
+        </div>
+        <div class="form-item">
           <div class="form-item-label">摘要</div>
           <div class="form-item-content"><textarea class="form-input" rows="2" v-model.trim="modal.form.summary" maxlength="300" placeholder="一两句话概括，显示在列表里，也是搜索结果和分享卡片的描述；不填自动截取正文开头"></textarea></div>
         </div>
@@ -168,7 +180,7 @@
 <script>
 window.DOC_TAGS = {:json_encode($docTags, JSON_UNESCAPED_UNICODE + JSON_HEX_TAG + JSON_HEX_AMP)};
 </script>
-<script src="/static/js/admin-content.js?v=20261125"></script>
+<script src="/static/js/admin-content.js?v=20261128cat"></script>
 <script>
 ContentPage({
   base: '/admin/article', label: 'title',
@@ -187,7 +199,7 @@ ContentPage({
       /** 列表里没有正文，编辑前先取 */
       async openArticle(item) {
         if (!item) {
-          this.modal = { show: true, saving: false, uploading: '', form: { id: 0, title: '', slug: '', summary: '', cover: '', content: '', publish_time: '', status: 1, to_doc: 0, doc_tag: '' } };
+          this.modal = { show: true, saving: false, uploading: '', form: { id: 0, title: '', slug: '', summary: '', cover: '', content: '', publish_time: '', status: 1, to_doc: 0, doc_tag: '', on_desk: 0 } };
           this.previewHtml = '';
           return;
         }

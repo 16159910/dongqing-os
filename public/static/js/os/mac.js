@@ -669,12 +669,8 @@
 
   /* ================= 桌面、Dock 上放什么（后台「桌面布局」） ================= */
   var SYS = site.sysList || {};   // 系统应用清单（服务端 SysAppService）：窗口 key => [图标, 电脑默认名, 手机默认名]
-  // 没传图标的软件、网址：用彩色首字母，免得和「软件下载」「浏览器」图标混在一起
-  function letterIc(x) {
-    return x.icon ? DQ.iconHtml('link', x.icon) : '<span class="app-ic ph-' + ((x.id || 0) % 8) + '"><span class="txt">' + esc(String(x.name).slice(0, 1)) + '</span></span>';
-  }
   function byId(list, id) { return (list || []).filter(function (x) { return String(x.id) === String(id); })[0]; }
-  // key（sys:term、app:3、link:2、video:5、article:7、soft:4、nav:9）→ 名称、图标、对应窗口、打开方式
+  // key（sys:term、app:3、link:2、video:5、article:7、doc:6、soft:4、nav:9）→ 名称、图标、对应窗口、打开方式
   function item(key) {
     var p = String(key).split(':'), t = p[0], id = p[1], x;
     if (t === 'sys' && SYS[id]) return { name: DQ.sysName(SYS[id][0], SYS[id][1]), ic: DQ.iconHtml(SYS[id][0]), win: id, track: 'sys:' + id, open: function () { openApp(id); } };
@@ -685,8 +681,11 @@
     }
     if (t === 'video' && (x = byId(videos, id))) return { name: x.title, video: x, ic: DQ.iconHtml('videos'), open: function () { DQ.trackClick('video:' + x.id); DQ.openQuick(x, videos.indexOf(x)); } };
     if (t === 'article' && (x = byId(articles, id))) return { name: x.title, ic: DQ.iconHtml('notes'), href: x.url, open: function () { READERS.notes.show(x.url, true); } };
-    if (t === 'soft' && (x = byId(D.software, id))) return { name: x.name, ic: letterIc(x), href: x.url, open: function () { READERS.store.show(x.url, true); } };
-    if (t === 'nav' && (x = byId(navs, id))) return { name: x.name, ic: letterIc(x), href: x.page, open: function () { READERS.nav.show(x.page, true); } };
+    if (t === 'doc' && (x = byId(D.docs, id))) {
+      return { name: x.title, ic: DQ.iconHtml('doc'), href: x.url, open: function () { window.open(DQ.safeUrl(x.url), '_blank', 'noopener'); } };
+    }
+    if (t === 'soft' && (x = byId(D.software, id))) return { name: x.name, ic: DQ.letterIcon(x), href: x.url, open: function () { READERS.store.show(x.url, true); } };
+    if (t === 'nav' && (x = byId(navs, id))) return { name: x.name, ic: DQ.letterIcon(x), href: x.page, open: function () { READERS.nav.show(x.page, true); } };
     return null;
   }
   var deskLayout = D.layout || { desk: [], dock: Object.keys(SYS).map(function (k) { return 'sys:' + k; }) };

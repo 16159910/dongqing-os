@@ -2,6 +2,7 @@
 namespace app\admin\service;
 
 use app\common\service\BaseCrudService;
+use app\common\service\DeskLayoutService;
 use think\db\BaseQuery;
 
 /**
@@ -44,6 +45,39 @@ abstract class ContentService extends BaseCrudService
             $query->whereLike($this->titleField(), '%' . trim((string) $params['keyword']) . '%');
         }
         return $query;
+    }
+
+    /**
+     * 能放上电脑桌面的内容（文章、文档）在桌面布局里的类型，如 'article'；空表示没有「显示在电脑桌面」开关。
+     * 开关不存在表里，直接读写桌面布局，两边自然同步
+     */
+    protected function deskType(): string
+    {
+        return '';
+    }
+
+    /** 后台列表：带上 on_desk（是否在电脑桌面） */
+    public function all(array $params = []): array
+    {
+        return $this->withDeskFlag(parent::all($params));
+    }
+
+    /** 后台编辑读取：带上 on_desk */
+    public function find(int $id): array
+    {
+        return $this->withDeskFlag([parent::find($id)])[0];
+    }
+
+    private function withDeskFlag(array $rows): array
+    {
+        if ($this->deskType() === '') {
+            return $rows;
+        }
+        $desk = (new DeskLayoutService())->deskKeys();
+        foreach ($rows as &$r) {
+            $r['on_desk'] = isset($desk[$this->deskType() . ':' . $r['id']]) ? 1 : 0;
+        }
+        return $rows;
     }
 
     /** 前台用：只取启用的 */
@@ -110,6 +144,9 @@ abstract class ContentService extends BaseCrudService
         }
         $id     = (int) ($input['id'] ?? 0);
         $record = $id ? $this->update($id, $data) : $this->create($data);
+        if ($this->deskType() !== '' && array_key_exists('on_desk', $input)) {
+            (new DeskLayoutService())->setOnDesk($this->deskType() . ':' . $record['id'], !empty($input['on_desk']));
+        }
         return [$record, (string) $data[$this->titleField()]];
     }
 }

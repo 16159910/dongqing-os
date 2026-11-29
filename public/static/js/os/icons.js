@@ -6,7 +6,7 @@
   // 预设图标：[Font Awesome 类名, 或者文字]
   var ICONS = {
     term: ['', '>_'], finder: ['fa-solid fa-folder-open'], safari: ['fa-regular fa-compass'], contacts: ['fa-solid fa-address-book'],
-    videos: ['fa-solid fa-play'], notes: ['fa-solid fa-newspaper'], works: ['fa-solid fa-layer-group'], store: ['fa-solid fa-bag-shopping'],
+    videos: ['fa-solid fa-play'], notes: ['fa-solid fa-newspaper'], doc: ['fa-solid fa-file-lines'], works: ['fa-solid fa-layer-group'], store: ['fa-solid fa-bag-shopping'],
     scys: ['', '生财'], community: ['fa-solid fa-user-group'], web: ['fa-solid fa-globe'], code: ['fa-solid fa-code'],
     douyin: ['fa-brands fa-tiktok'], xhs: ['', '小红书'], bilibili: ['fa-brands fa-bilibili'], wechat: ['fa-brands fa-weixin'],
     shipinhao: ['fa-solid fa-circle-play'], weibo: ['fa-brands fa-weibo'], zhihu: ['fa-brands fa-zhihu'], github: ['fa-brands fa-github'],

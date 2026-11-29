@@ -31,6 +31,13 @@ Route::post('/software/preview', 'Software/preview');
 Route::post('/software/package', 'Software/uploadPackage');
 Route::get('/nav/detail', 'Nav/detail');
 
+// 应用额外接口：上传 HTML 文件包
+Route::post('/app/bundle', 'App/uploadBundle');
+
+// 分类管理弹窗（网址分类 / 访达标签 / 作品分组）
+Route::get('/category/list', 'Category/list');
+Route::post('/category/save', 'Category/save');
+
 // 访问统计
 Route::get('/stat/data', 'Stat/data');
 Route::get('/stat', 'Stat/index');

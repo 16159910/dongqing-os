@@ -1,7 +1,7 @@
 {extend name="layout/base" /}
 
 {block name="css"}
-<link rel="stylesheet" href="/static/css/admin-content.css?v=20261127">
+<link rel="stylesheet" href="/static/css/admin-content.css?v=20261128cat">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@wangeditor/editor@5.1.23/dist/css/style.css">
 <style>
 .nav-ic { width: 36px; height: 36px; border-radius: 9px; object-fit: cover; display: grid; place-items: center; background: var(--bg); color: var(--text-muted); font-weight: 700; }
@@ -28,6 +28,7 @@
       <button class="btn-default" @click="load"><i class="fa-solid fa-magnifying-glass"></i> 搜索</button>
       <span style="color:var(--text-muted);font-size:12px;">每个网址在本站有一个介绍页 /nav/短网址，访客从介绍页跳转出去，利于搜索引擎收录</span>
       <div class="spacer"></div>
+      <cat-manager scope="nav" title="分类" @changed="onCats"></cat-manager>
       <button class="btn-primary" @click="openNav(null)"><i class="fa-solid fa-plus"></i> 添加网址</button>
     </div>
     <div style="padding:0 20px 20px;">
@@ -163,7 +164,7 @@
 window.NAV_CATS = {:json_encode($categories, JSON_UNESCAPED_UNICODE + JSON_HEX_TAG + JSON_HEX_AMP)};
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@wangeditor/editor@5.1.23/dist/index.js"></script>
-<script src="/static/js/admin-content.js?v=20261128rt"></script>
+<script src="/static/js/admin-content.js?v=20261128cat"></script>
 <script>
 // 富文本编辑器实例放在 Vue 外面（放进响应式数据会被代理，编辑器会出错）
 let navEditor = null;
@@ -226,6 +227,10 @@ ContentPage({
         const r = await BizHelper.get('/admin/nav/detail?id=' + item.id);
         if (r.code !== 0) return BizHelper.toast(r.msg, 'error');
         this.modal = { show: true, saving: false, uploading: '', form: { ...EMPTY(), ...r.data } };
+      },
+      onCats(names) {
+        this.categories = names;
+        this.load();
       },
       async toggleNav(item) {
         const r = await BizHelper.get('/admin/nav/detail?id=' + item.id);

@@ -121,6 +121,9 @@ body.app-open .ios-status { color: #fff; mix-blend-mode: difference; }
 }
 
 /* ---------- Dock ---------- */
+/* 贴着屏幕边缘的半透明固定元素（Dock、遮罩、提示条）颜色一律写成渐变图片，不写 background-color：
+   Safari 和 X、微信等 App 内置浏览器会拿边缘固定元素的背景色给状态栏 / 工具栏上色，而且忽略透明度，
+   半透明黑遮罩会被当成纯黑（顶部黑边），半透明白 Dock 会被当成纯白（底部白边） */
 .ios-dock {
   position: fixed;
   left: 12px;
@@ -130,7 +133,7 @@ body.app-open .ios-status { color: #fff; mix-blend-mode: difference; }
   justify-content: space-around;
   padding: 14px 12px;
   border-radius: 32px;
-  background: rgba(255, 255, 255, 0.18);
+  background: linear-gradient(rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.18));
   border: 1px solid rgba(255, 255, 255, 0.22);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
@@ -271,32 +274,48 @@ body.app-open .ios-status { color: #fff; mix-blend-mode: difference; }
 .c-card .fld:first-child { border-top: 0; }
 .c-card .fld small { display: block; font-size: 11.5px; color: #8e8e93; }
 
-/* ---------- 二维码底部面板 ---------- */
-.ios-sheet-mask { position: fixed; inset: 0; z-index: 4000; background: rgba(0, 0, 0, 0.4); opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
+/* ---------- 二维码弹窗：屏幕中间弹出卡片，背后整页模糊 ---------- */
+.ios-sheet-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  background: linear-gradient(rgba(20, 20, 30, 0.28), rgba(20, 20, 30, 0.28));
+  -webkit-backdrop-filter: blur(18px) saturate(1.1);
+  backdrop-filter: blur(18px) saturate(1.1);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
 .ios-sheet-mask.open { opacity: 1; pointer-events: auto; }
 .ios-sheet {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 50%;
+  top: 50%;
   z-index: 4001;
-  background: #fff;
-  border-radius: 22px 22px 0 0;
-  padding: 10px 24px calc(30px + env(safe-area-inset-bottom));
+  width: min(340px, calc(100vw - 48px));
+  padding: 26px 24px 22px;
+  border-radius: 28px;
+  background: linear-gradient(rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0.94));
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  transform: translateY(100%);
-  transition: transform 0.32s cubic-bezier(0.2, 0.9, 0.25, 1);
+  gap: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.92);
+  transition: opacity 0.22s ease, transform 0.3s cubic-bezier(0.2, 0.9, 0.25, 1.15);
 }
-.ios-sheet.open { transform: none; }
-.ios-sheet .grab { width: 36px; height: 5px; border-radius: 3px; background: #d1d1d6; margin-bottom: 6px; }
-.ios-sheet h3 { font-size: 17px; font-weight: 700; color: #1c1c1e; }
-.ios-sheet img, .ios-sheet .qr-none { width: 220px; height: 220px; border-radius: 14px; object-fit: contain; }
+.ios-sheet.open { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%); }
+.ios-sheet h3 { font-size: 18px; font-weight: 800; color: #1c1c1e; letter-spacing: 0.02em; }
+.ios-sheet .qr-box { padding: 14px; border-radius: 20px; background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06); }
+.ios-sheet img, .ios-sheet .qr-none { display: block; width: 210px; height: 210px; border-radius: 10px; object-fit: contain; }
 .ios-sheet .qr-none { background: #f2f2f7; display: grid; place-items: center; color: #8e8e93; font-size: 13px; text-align: center; }
-.ios-sheet p { font-size: 13px; color: #8e8e93; }
-.ios-sheet button { margin-top: 4px; width: 100%; border: 0; background: #f2f2f7; color: #0a7aff; font-size: 16px; font-weight: 600; padding: 13px; border-radius: 14px; }
+.ios-sheet p { font-size: 13px; color: #8e8e93; text-align: center; }
+.ios-sheet button { margin-top: 2px; border: 0; background: rgba(120, 120, 128, 0.14); color: #0a7aff; font-size: 16px; font-weight: 600; padding: 12px 44px; border-radius: 999px; }
+.ios-sheet button:active { background: rgba(120, 120, 128, 0.24); }
 
 /* 备案号放在第一页底部、页码圆点上方 */
 .ios-icp { position: absolute; left: 0; right: 0; bottom: calc(136px + env(safe-area-inset-bottom)); text-align: center; font-size: 11px; color: rgba(255, 255, 255, 0.5); }
@@ -313,7 +332,7 @@ input, textarea { font-size: 16px; }
 .theme-light .ios-widget-label { color: rgba(58, 50, 38, 0.65); }
 /* 浅色壁纸上图标名是深色字，压到壁纸里深色的地方会看不清，加一圈浅色光晕托住 */
 .theme-light .ios-app .lb { color: var(--ink-on-wall); text-shadow: 0 0 3px rgba(255, 255, 255, 0.95), 0 0 8px rgba(255, 255, 255, 0.8); }
-.theme-light .ios-dock { background: rgba(255, 255, 255, 0.4); border-color: rgba(255, 255, 255, 0.7); }
+.theme-light .ios-dock { background: linear-gradient(rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.4)); border-color: rgba(255, 255, 255, 0.7); }
 .theme-light .ios-icp { color: rgba(58, 50, 38, 0.5); }
 
 /* 真手机上系统已经有状态栏（时间、信号、电量），页面里画的那条就重复了：只在电脑窄窗口预览时显示，顶部留白也跟着收 */
@@ -332,7 +351,7 @@ input, textarea { font-size: 16px; }
   transform: translateX(-50%);
   padding: 6px 14px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.42);
+  background: linear-gradient(rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.42));
   color: #fff;
   font-size: 12px;
   font-weight: 600;
@@ -348,7 +367,7 @@ input, textarea { font-size: 16px; }
 @keyframes tip-arrow { 50% { transform: translateX(4px); } }
 .home.peek .ios-page:first-child .ios-grid { animation: grid-peek 1.6s ease-in-out 0.6s 2; }
 @keyframes grid-peek { 0%, 100% { transform: none; } 40% { transform: translateX(-26px); } }
-.theme-light .ios-swipe-tip { background: rgba(58, 50, 38, 0.72); }
+.theme-light .ios-swipe-tip { background: linear-gradient(rgba(58, 50, 38, 0.72), rgba(58, 50, 38, 0.72)); }
 
 /* 矮屏手机（iPhone SE、Safari 工具栏展开时）：个人卡片收紧、简介最多两行，第一屏多放一排图标 */
 @media (max-height: 720px) {

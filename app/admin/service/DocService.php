@@ -10,6 +10,11 @@ class DocService extends ContentService
         return Doc::class;
     }
 
+    protected function deskType(): string
+    {
+        return 'doc';
+    }
+
     protected function fields(): array
     {
         return [
