@@ -85,6 +85,7 @@ class Article
                 'preload' => '<div data-preload="article" data-id="' . $a['id'] . '">' . View::fetch('article/_content', $vars) . '</div>',
             ]));
         }
-        return view('article/show', $vars + ['seo' => $seo, 'readMode' => $read ? '1' : '0']);
+        // 封面只在单独阅读页显示，桌面窗口里不显示
+        return view('article/show', $vars + ['seo' => $seo, 'readMode' => $read ? '1' : '0', 'showCover' => true]);
     }
 }

@@ -151,7 +151,12 @@ const BizHelper = {
   async upload(url, file) {
     const fd = new FormData();
     fd.append('file', file);
-    return this._json(await fetch(url, { method: 'POST', headers: { 'X-CSRF-TOKEN': window.CSRF_TOKEN || '', 'Accept': 'application/json' }, body: fd }));
+    const r = await this._json(await fetch(url, { method: 'POST', headers: { 'X-CSRF-TOKEN': window.CSRF_TOKEN || '', 'Accept': 'application/json' }, body: fd }));
+    // 图片上传成功后提示有没有转成 WebP、小了多少
+    if (r.code === 0 && r.data && r.data.note) {
+      Swal.fire({ toast: true, position: 'top-end', icon: r.data.note.startsWith('已转为') ? 'success' : 'info', title: '上传成功', text: r.data.note, showConfirmButton: false, timer: 4000, timerProgressBar: true });
+    }
+    return r;
   },
   /** 统一解析：登录失效跳回登录页，服务器出错给出可读提示 */
   async _json(res) {

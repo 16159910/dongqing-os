@@ -81,7 +81,8 @@ body.ar-page:not(.wt-paper) .ar-body code { background: color-mix(in srgb, var(-
 .ar-head h1 { font-family: var(--serif); font-size: 32px; font-weight: 700; line-height: 1.4; margin: 0; letter-spacing: 0.01em; }
 .ar-meta { display: flex; flex-wrap: wrap; gap: 8px; color: var(--ink-3); font-size: 13px; margin: 12px 0 0; padding-bottom: 18px; border-bottom: 2px solid var(--ink); }
 .ar-meta b { font-weight: 500; display: inline-block; min-width: 3ch; }   /* 阅读数变化不推挤 */
-.ar-cover { display: block; width: 100%; margin: 26px 0 0; border-radius: 8px; filter: sepia(0.1); }
+/* 封面只在单独阅读页显示：像 X 的文章一样放在标题上方，裁成 5:2 横幅 */
+.ar-cover { display: block; width: 100%; aspect-ratio: 5 / 2; object-fit: cover; margin: 0 0 28px; border-radius: 8px; filter: sepia(0.1); }
 .ar-body { font-size: 17px; line-height: 1.95; margin-top: 26px; word-break: break-word; }
 .ar-body h2 { font-family: var(--serif); font-size: 24px; font-weight: 700; margin: 1.8em 0 0.6em; line-height: 1.45; }
 .ar-body h3 { font-family: var(--serif); font-size: 20px; font-weight: 600; margin: 1.6em 0 0.5em; }

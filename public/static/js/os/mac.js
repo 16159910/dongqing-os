@@ -297,7 +297,7 @@
         var pane = document.createElement('div');
         pane.className = 'web-pane preview';
         pane.dataset.pane = key;
-        pane.innerHTML = '<span class="frame-loading">加载中…</span><iframe src="' + esc(url) + '" title="' + esc(card.dataset.title) + '" onload="this.classList.add(\'loaded\')"></iframe>';
+        pane.innerHTML = '<span class="frame-loading">加载中…</span><iframe src="' + esc(url) + '" title="' + esc(card.dataset.title) + '" onload="DQ.frameLoaded(this)"></iframe>';
         if (window.DQGuardFrame) window.DQGuardFrame(pane.querySelector('iframe'));
         page.appendChild(pane);
         activate(key);

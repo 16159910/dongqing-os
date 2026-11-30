@@ -15,6 +15,12 @@ class UploadService
      */
     public static function image(?UploadedFile $file, bool $webp = true): string
     {
+        return self::imageInfo($file, $webp)['url'];
+    }
+
+    /** 同 image()，另外返回 note：有没有转成 webp、大小变化（后台上传后提示给管理员看） */
+    public static function imageInfo(?UploadedFile $file, bool $webp = true): array
+    {
         if (!$file) {
             throw new \RuntimeException('请选择图片');
         }
@@ -28,23 +34,27 @@ class UploadService
         self::checkWritable();
         $path = self::store('images', $file);
         $path = str_replace('\\', '/', $path);
-        return '/uploads/' . ($webp ? self::toWebp($path) : $path);
+        [$path, $note] = $webp ? self::toWebp($path) : [$path, '保留原图：分享图用 jpg / png，微信、QQ 才抓得到'];
+        return ['url' => '/uploads/' . $path, 'note' => $note];
     }
 
     /**
      * 上传的图转成 webp（图越小，页面打开越快）：最长边不超过 1920，压完更小才替换原图。
-     * gif 可能是动图、像素太大的怕撑爆内存，都保留原图。返回 uploads 下的相对路径。
+     * gif 可能是动图、像素太大的怕撑爆内存，都保留原图。返回 [uploads 下的相对路径, 给管理员看的说明]
      */
-    private static function toWebp(string $path): string
+    private static function toWebp(string $path): array
     {
         // 服务器 PHP 没装 GD 或 GD 不支持 webp：不压缩，直接用原图
         if (!function_exists('imagewebp') || !function_exists('imagecreatefrompng') || !function_exists('imagecreatefromjpeg')) {
-            return $path;
+            return [$path, '保留原图：服务器 PHP 不支持转 WebP（需要 GD 扩展）'];
         }
         $src  = public_path() . 'uploads/' . $path;
         $info = @getimagesize($src);
         if (!$info || $info[0] * $info[1] > 4000 * 4000) {
-            return $path;
+            return [$path, '保留原图：图片像素太大（超过 4000×4000），没有转换'];
+        }
+        if ($info[2] === IMAGETYPE_GIF) {
+            return [$path, '保留原图：GIF 可能是动图，没有转换'];
         }
         $img = match ($info[2]) {
             IMAGETYPE_JPEG => @imagecreatefromjpeg($src),
@@ -53,13 +63,13 @@ class UploadService
             default        => false,
         };
         if (!$img) {
-            return $path;
+            return [$path, '保留原图：图片读取失败，没有转换'];
         }
         [$w, $h] = $info;
         if (max($w, $h) > self::MAX_SIDE) {
             $img = imagescale($img, $w >= $h ? self::MAX_SIDE : (int) round($w * self::MAX_SIDE / $h));   // 高度 -1 = 等比
             if (!$img) {
-                return $path;
+                return [$path, '保留原图：缩小尺寸失败，没有转换'];
             }
         }
         imagepalettetotruecolor($img);
@@ -67,15 +77,30 @@ class UploadService
         imagesavealpha($img, true);   // 保留透明背景
         $dstPath = preg_replace('/\.\w+$/', '.webp', $path);
         $tmp     = $src . '.tmp';
-        if (!imagewebp($img, $tmp, 80) || filesize($tmp) >= filesize($src)) {
+        $before  = (int) filesize($src);
+        if (!imagewebp($img, $tmp, 80)) {
             @unlink($tmp);
-            return $path;
+            return [$path, '保留原图：转换 WebP 失败'];
+        }
+        $after = (int) filesize($tmp);
+        if ($after >= $before) {
+            @unlink($tmp);
+            return [$path, '保留原图：转成 WebP 也没有变小（原图 ' . self::sizeText($before) . '）'];
         }
         rename($tmp, public_path() . 'uploads/' . $dstPath);
         if ($dstPath !== $path) {
             @unlink($src);
         }
-        return $dstPath;
+        $note = '已转为 WebP：' . self::sizeText($before) . ' → ' . self::sizeText($after) . '，小了 ' . round((1 - $after / $before) * 100) . '%';
+        if (max($w, $h) > self::MAX_SIDE) {
+            $note .= '（最长边已缩到 ' . self::MAX_SIDE . '）';
+        }
+        return [$dstPath, $note];
+    }
+
+    private static function sizeText(int $bytes): string
+    {
+        return $bytes >= 1048576 ? round($bytes / 1048576, 1) . 'MB' : ($bytes >= 1024 ? round($bytes / 1024) . 'KB' : $bytes . 'B');
     }
 
     /** 软件安装包允许的格式 */

@@ -199,7 +199,7 @@
     if (app.mode === 'web') {
       // 外站网页加载前先显示「加载中」，加载完 iframe 淡入
       var frame = '<span class="frame-loading">加载中…</span><iframe src="' + esc(safeUrl(app.url)) + '" title="' + esc(app.name) + '" referrerpolicy="no-referrer-when-downgrade" allow="fullscreen; clipboard-write"' +
-        ' onload="this.classList.add(\'loaded\')"';
+        ' onload="DQ.frameLoaded(this)"';
       if (+app.page_w > 0) {
         // 只显示网页的一部分：网页按 page_w×page_h 渲染，取景框只露出从 (crop_x, crop_y) 起 width×height 的区域
         return '<div class="crop-fit"><div class="crop-box" data-w="' + (+app.width) + '" data-h="' + (+app.height) + '" style="width:' + (+app.width) + 'px;height:' + (+app.height) + 'px">' +
@@ -209,14 +209,34 @@
       }
       return frame + '></iframe>';
     }
-    // 上传的 HTML 文件：同样放进沙箱（不带 allow-same-origin），碰不到本站的 Cookie
+    // 上传的 HTML 文件：先取回内容、注入和自定义 HTML 一样的防护脚本，再放进沙箱 iframe（空 srcdoc 加载完触发取内容）
     if (/^\/uploads\/apps\//.test(app.url || '')) {
-      return '<span class="frame-loading">加载中…</span><iframe sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms" src="' + esc(app.url) +
-        '" title="' + esc(app.name) + '" onload="this.classList.add(\'loaded\')"></iframe>';
+      return '<span class="frame-loading">加载中…</span><iframe sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms" srcdoc="" data-bundle="' + esc(app.url) +
+        '" title="' + esc(app.name) + '" onload="DQ.loadBundle(this)"></iframe>';
     }
     var doc ='<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
       '<base target="_blank">' + frameGuard() + '</head><body>' + (app.html || '') + '</body></html>';
     return '<iframe sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms" srcdoc="' + esc(doc) + '" title="' + esc(app.name) + '"></iframe>';
+  }
+
+  // iframe 加载完：淡入，并移除前面的「加载中…」（它是绝对定位，不移除会一直浮在页面上）
+  function frameLoaded(frame) {
+    frame.classList.add('loaded');
+    var tip = frame.previousElementSibling;
+    if (tip && tip.classList.contains('frame-loading')) tip.remove();
+  }
+
+  // 上传的 HTML：<base> 指回文件所在目录，相对路径的 css / js 照常加载；链接新窗口打开
+  function loadBundle(frame) {
+    if (frame.dataset.done) return frameLoaded(frame);   // 第二次 load 是内容渲染完
+    frame.dataset.done = '1';
+    var url = frame.dataset.bundle;
+    fetch(url).then(function (r) { return r.text(); }).then(function (html) {
+      var head = '<base href="' + esc(url.replace(/[^/]*$/, '')) + '" target="_blank">' + frameGuard();
+      frame.srcdoc = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, function (m) { return m + head; }) : head + html;
+    }, function () {
+      frame.srcdoc = '<p style="font:14px sans-serif;color:#888;text-align:center;margin-top:40px">加载失败，请稍后再试</p>';
+    });
   }
 
   // 裁剪取景框放不下时（手机、窗口缩小）等比缩小
@@ -441,7 +461,7 @@
 
   window.DQ = {
     data: D, site: site, page: PAGE, esc: esc, safeUrl: safeUrl, linkAttrs: linkAttrs, iconHtml: iconHtml, letterIcon: letterIcon, sysName: sysName, avatarHtml: avatarHtml,
-    coverHtml: coverHtml, pad: pad, timeText: timeText, dateText: dateText, termHtml: termHtml, wireTerm: wireTerm, appFrame: appFrame, fitCrop: fitCrop,
+    coverHtml: coverHtml, pad: pad, timeText: timeText, dateText: dateText, termHtml: termHtml, wireTerm: wireTerm, appFrame: appFrame, loadBundle: loadBundle, frameLoaded: frameLoaded, fitCrop: fitCrop,
     openQuick: openQuick, closeQuick: closeQuick, openInApp: openInApp, lockscreen: lockscreen, cleanUrl: cleanUrl, autoView: autoView, protect: protect, trackPage: trackPage, trackClick: trackClick
   };
 })();

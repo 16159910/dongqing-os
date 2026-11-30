@@ -1,4 +1,5 @@
 <article class="ar-article">
+  {if !empty($showCover) && $a.cover}<img class="ar-cover" src="{$a.cover}" alt="{$a.title}" decoding="async">{/if}
   <header class="ar-head">
     <h1>{$a.title}</h1>
     <p class="ar-meta">
@@ -8,7 +9,6 @@
       <span>·</span><span>阅读 <b class="ar-views">{$a.views}</b></span>
     </p>
   </header>
-  {if $a.cover}<img class="ar-cover" src="{$a.cover}" alt="{$a.title}" decoding="async">{/if}
   <div class="ar-body">{$a.html|raw}</div>
 </article>
 <nav class="ar-pn">

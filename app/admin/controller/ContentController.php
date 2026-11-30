@@ -63,7 +63,7 @@ abstract class ContentController extends BaseAdmin
     public function upload(): \think\Response
     {
         try {
-            return $this->success(['url' => UploadService::image(request()->file('file'))]);
+            return $this->success(UploadService::imageInfo(request()->file('file')));
         } catch (\Throwable $e) {
             return $this->error($e instanceof \RuntimeException ? $e->getMessage() : '上传失败：' . $e->getMessage());
         }
